@@ -1,5 +1,5 @@
 <?php
-function psnDaftar(PDO $pdo, string $q = '', string $status = '', bool $belumSelesai = false): array
+function psnDaftar(PDO $pdo, string $q = '', string $status = '', bool $belumSelesai = false, string $bayar = ''): array
 {
     $sql = "SELECT p.id_pesanan, p.nama_pembeli, pb.no_hp,
                    p.tanggal_dipesan, p.tanggal_pengiriman,
@@ -28,6 +28,11 @@ function psnDaftar(PDO $pdo, string $q = '', string $status = '', bool $belumSel
     if ($status !== '') {
         $sql .= " AND p.status_pesanan = :status";
         $params[':status'] = $status;
+    }
+
+    if ($bayar !== '') {
+        $sql .= " AND p.status_pembayaran = :bayar";
+        $params[':bayar'] = $bayar;
     }
 
     if ($belumSelesai) {

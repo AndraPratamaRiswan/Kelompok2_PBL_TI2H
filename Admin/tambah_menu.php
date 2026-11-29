@@ -106,22 +106,22 @@ require __DIR__ . '/includes/header.php';
 <section class="menu-form-panel">
     <form method="post" action="tambah_menu.php" class="menu-form" enctype="multipart/form-data">
         <label>
-            Nama menu
+            Nama menu <span class="req">*</span>
             <input type="text" name="nama_menu" maxlength="100" required value="<?= eMenu($formData['nama_menu']) ?>">
         </label>
 
         <label>
-            Harga (Rp)
+            Harga (Rp) <span class="req">*</span>
             <input type="number" name="harga_menu" min="1000" step="1000" required value="<?= eMenu($formData['harga_menu']) ?>">
         </label>
 
         <label>
-            Deskripsi
+            Deskripsi 
             <textarea name="deskripsi" maxlength="255" rows="3"><?= eMenu($formData['deskripsi']) ?></textarea>
         </label>
 
                 <label>
-            Kategori
+            Kategori <span class="req">*</span>
             <div class="select-with-action">
                 <select name="id_kategori" id="kategori-select" required>
                     <option value="">Pilih kategori</option>
@@ -136,7 +136,7 @@ require __DIR__ . '/includes/header.php';
         </label>
 
         <label>
-            Gambar menu
+            Gambar menu 
             <input type="file" name="gambar_upload" id="gambar-upload" accept="image/jpeg,image/png,image/webp" required>
             <small>Wajib diupload. Format JPG, PNG, atau WebP, maksimal 2 MB.</small>
             <img id="gambar-preview" alt="Pratinjau gambar" style="display:none; max-width:220px; max-height:160px; margin-top:6px; border-radius:8px; object-fit:cover;">

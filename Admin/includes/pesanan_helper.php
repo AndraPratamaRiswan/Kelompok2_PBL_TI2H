@@ -24,7 +24,7 @@ function psnDaftarStatusPesanan(): array
 
 function psnDaftarStatusBayar(): array
 {
-    return ['Belum Bayar', 'DP', 'Lunas'];
+    return ['DP', 'Lunas'];
 }
 
 // Pilihan status di form tambah/ubah pesanan. "Belum Dikonfirmasi" dan "Belum Bayar"
@@ -86,6 +86,8 @@ function psnTanggalHari(?string $tanggal, string $mode = 'panjang'): string
     return $h . ', ' . (int) date('j', $waktu) . ' '
          . $bulan[(int) date('n', $waktu)] . ' ' . date('Y', $waktu);   // Minggu, 25 Oktober 2026
 }
+
+
 // Satu baris menu (dropdown + jumlah). Markup sama dengan form tambah/edit pesanan
 // yang sudah ada, jadi assets/js/pesanan.js dan CSS lama langsung bisa dipakai.
 // Minimal jumlah box per menu saat admin menambah pesanan baru
@@ -270,3 +272,4 @@ function psnValidasiForm(array $in, array $daftarMenu, string $tanggalMin, bool 
         'dp_num'     => $dp,
     ];
 }
+

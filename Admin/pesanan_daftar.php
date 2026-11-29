@@ -5,6 +5,11 @@ require_once __DIR__ . '/includes/koneksi.php';
 require_once __DIR__ . '/includes/queries/pesanan_daftar.php';
 require_once __DIR__ . '/includes/pesanan_helper.php';
 
+$bayar = trim($_GET['bayar'] ?? '');
+if ($bayar !== '' && !in_array($bayar, psnDaftarStatusBayar(), true)) {
+    $bayar = '';
+}
+
 $q      = trim($_GET['q'] ?? '');
 $status = trim($_GET['status'] ?? '');
 if ($status !== '' && !in_array($status, psnDaftarStatusPesanan(), true)) {
@@ -24,7 +29,7 @@ $pesan = $pesanMap[$kodePesan] ?? null;
 $error = '';
 
 try {
-    $daftarPesanan = psnDaftar($pdo, $q, $status);
+    $daftarPesanan = psnDaftar($pdo, $q, $status, false, $bayar);
 } catch (PDOException $e) {
     $daftarPesanan = [];
     $error = 'Data pesanan gagal dibaca. Periksa tabel pesanan, pembeli, dan detail_pesanan. Detail: ' . $e->getMessage();
@@ -86,6 +91,12 @@ require __DIR__ . '/includes/header.php';
                 <option value="<?= psnE($opsi) ?>" <?= $status === $opsi ? 'selected' : '' ?>><?= psnE($opsi) ?></option>
             <?php endforeach; ?>
         </select>
+        <select class="simple-select" name="bayar" aria-label="Status pembayaran" onchange="this.form.requestSubmit()">
+    <option value="">Semua pembayaran</option>
+    <?php foreach (psnDaftarStatusBayar() as $opsi): ?>
+        <option value="<?= psnE($opsi) ?>" <?= $bayar === $opsi ? 'selected' : '' ?>><?= psnE($opsi) ?></option>
+    <?php endforeach; ?>
+</select>
         <button class="button button-primary" type="submit">Cari</button>
     </form>
 </section>
@@ -123,9 +134,9 @@ require __DIR__ . '/includes/header.php';
                             <td><?= psnE($pesananRow['no_hp']) ?></td>
                             <td>
                                 <?= psnE($pesananRow['nama_pembeli']) ?>
-                                <small><?= psnE($pesananRow['ringkasan_menu']) ?></small>
+                               
                             </td>
-                            <td><?= psnE(psnTanggalHari($pesananRow['tanggal_pengiriman'], 'pendek')) ?></td>
+                            <td><?= psnE(psnTanggalHari($pesananRow['tanggal_pengiriman'], 'panjang')) ?></td>
                             <td><?= psnRupiah($pesananRow['total_harga']) ?></td>
                             <td><span class="status-pill <?= psnKelasBayar((string) $pesananRow['status_pembayaran']) ?>"><?= psnE($pesananRow['status_pembayaran']) ?></span></td>
                             <td><span class="dash-chip"><?= psnE($pesananRow['status_pesanan']) ?></span></td>

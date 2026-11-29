@@ -139,7 +139,7 @@ require __DIR__ . '/includes/header.php';
                             <td><?= psnE($pesanan['nomor']) ?></td>
                             <td>
                                 <?= psnE($pesanan['nama']) ?>
-                                <small><?= psnE($pesanan['ringkasan_menu']) ?></small>
+                                
                             </td>
                             <td><?= psnE($pesanan['tanggal']) ?></td>
                             <td><span class="status-pill <?= psnKelasBayar((string) $pesanan['status_pembayaran']) ?>"><?= psnE($pesanan['status_pembayaran']) ?></span></td>

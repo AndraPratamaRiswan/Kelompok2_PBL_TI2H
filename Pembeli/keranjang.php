@@ -264,19 +264,19 @@ include 'includes/header.php';
 
         <hr class=" border-2 opacity-10 mt-1">
         <div class="mb-3 fw-semibold">
-            <p class="mb-2" style="font-size: 16px;">Atas Nama</p>
+            <label for="nama-pemesan" class="form-label">Atas Nama <span class="text-danger">*</span></label>
             <input id="nama-pemesan" name="nama" maxlength="100" required value="<?= pbE($data['nama']) ?>"
                    class="form-control bg-white rounded-3 p-3 border shadow-sm" type="text" placeholder="Nama pemesan">
         </div>
 
         <div class="row">
             <div class="col-6 mb-3 fw-semibold">
-                <p class="mb-2" style="font-size: 14px;">Tanggal Kirim</p>
+    <label for="nama-pemesan" class="form-label">Tanggal Kirim <span class="text-danger">*</span></label>
                 <input id="tanggal-pesan" name="tanggal" type="date" min="<?= pbE($tanggalMin) ?>" required
                        value="<?= pbE($data['tanggal']) ?>" class="form-control bg-white rounded-3 p-3 border shadow-sm">
             </div>
             <div class="col-6 mb-3 fw-semibold">
-                <p class="mb-2" style="font-size: 14px;">Jam</p>
+<label for="nama-pemesan" class="form-label">Jam <span class="text-danger">*</span></label>
                 <input id="jam-pesan" name="jam" type="time" required
                        value="<?= pbE($data['jam']) ?>" class="form-control bg-white rounded-3 p-3 border shadow-sm">
             </div>
@@ -284,7 +284,7 @@ include 'includes/header.php';
         <small class="text-muted d-block mb-3">Pemesanan minimal H-3 (mulai <?= pbE(pbTanggalIndo($tanggalMin)) ?>).</small>
 
         <div class="mb-3 fw-semibold">
-            <p class="mb-2" style="font-size: 16px;">Masukkan Alamat</p>
+<label for="nama-pemesan" class="form-label">Masukkan Alamat <span class="text-danger">*</span></label>
             <input id="alamat-pesan" name="alamat" maxlength="255" required value="<?= pbE($data['alamat']) ?>"
                    class="form-control bg-white rounded-3 p-3 border shadow-sm" type="text" placeholder="Alamat pengiriman">
         </div>
