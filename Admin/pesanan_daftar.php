@@ -65,41 +65,68 @@ require __DIR__ . '/includes/header.php';
     </form>
 </section>
 
-<section class="orders-panel">
-    <div class="orders-toolbar">
-        <div class="orders-title-group"><h2>Semua Pesanan (<?= count($daftarPesanan) ?>)</h2></div>
+<section class="dash-card dash-orders">
+    <div class="dash-orders__head">
+        <div>
+            <h2>Semua Pesanan (<?= count($daftarPesanan) ?>)</h2>
+            <p class="dash-sub">Kelola semua pesanan katering SIKAT</p>
+        </div>
     </div>
 
-    <div class="order-list" style="max-height: none;">
-        <?php if (empty($daftarPesanan) && $error === ''): ?>
-            <p class="empty-state">Pesanan tidak ditemukan.</p>
-        <?php endif; ?>
-
-        <?php foreach ($daftarPesanan as $pesananRow): ?>
-            <?php $kode = psnKode((int) $pesananRow['id_pesanan']); ?>
-            <article class="order-row" style="grid-template-columns: minmax(210px, 1fr) 96px minmax(300px, 1fr);">
-                <div class="order-info">
-                    <strong>Pesanan <?= psnE($kode) ?></strong>
-                    <span><?= psnE($pesananRow['no_hp']) ?> · <?= psnE($pesananRow['nama_pembeli']) ?></span>
-                    <span><?= psnE($pesananRow['ringkasan_menu']) ?></span>
-                    <small>Kirim <?= psnE(psnTanggalIndo($pesananRow['tanggal_pengiriman'])) ?> · Total <?= psnRupiah($pesananRow['total_harga']) ?></small>
-                </div>
-                <span class="status-pill <?= psnKelasBayar((string) $pesananRow['status_pembayaran']) ?>">
-                    <?= psnE($pesananRow['status_pembayaran']) ?>
-                </span>
-                <div class="order-buttons">
-                    <span class="process-status"><?= psnE($pesananRow['status_pesanan']) ?></span>
-                    <a class="button button-neutral" href="pesanan_detail.php?id=<?= (int) $pesananRow['id_pesanan'] ?>&amp;asal=daftar">Detail</a>
-                    <a class="button button-neutral" href="pesanan_ubah.php?id=<?= (int) $pesananRow['id_pesanan'] ?>&amp;asal=daftar">Edit</a>
-                    <form method="post" action="pesanan_hapus.php" style="margin:0"
-                          onsubmit="return confirm('Hapus pesanan <?= psnE($kode) ?>? Data yang dihapus tidak bisa dikembalikan.');">
-                        <input type="hidden" name="id_pesanan" value="<?= (int) $pesananRow['id_pesanan'] ?>">
-                        <button class="button button-delete" type="submit">Hapus</button>
-                    </form>
-                </div>
-            </article>
-        <?php endforeach; ?>
-    </div>
+    <?php if (empty($daftarPesanan) && $error === ''): ?>
+        <p class="empty-state">Pesanan tidak ditemukan.</p>
+    <?php elseif (!empty($daftarPesanan)): ?>
+        <div class="dash-table-wrap dash-table-wrap--penuh">
+            <table class="dash-table">
+                <thead>
+                    <tr>
+                        <th>Id</th>
+                        <th>No. Handphone</th>
+                        <th>Atas Nama</th>
+                        <th>Tanggal Kirim</th>
+                        <th>Total</th>
+                        <th>Status Pembayaran</th>
+                        <th>Status Pesanan</th>
+                        <th>Tombol</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($daftarPesanan as $pesananRow): ?>
+                        <?php $kode = psnKode((int) $pesananRow['id_pesanan']); ?>
+                        <tr>
+                            <td><?= psnE($kode) ?></td>
+                            <td><?= psnE($pesananRow['no_hp']) ?></td>
+                            <td>
+                                <?= psnE($pesananRow['nama_pembeli']) ?>
+                                <small><?= psnE($pesananRow['ringkasan_menu']) ?></small>
+                            </td>
+                            <td><?= psnE(psnTanggalIndo($pesananRow['tanggal_pengiriman'])) ?></td>
+                            <td><?= psnRupiah($pesananRow['total_harga']) ?></td>
+                            <td><span class="status-pill <?= psnKelasBayar((string) $pesananRow['status_pembayaran']) ?>"><?= psnE($pesananRow['status_pembayaran']) ?></span></td>
+                            <td><span class="dash-chip"><?= psnE($pesananRow['status_pesanan']) ?></span></td>
+                            <td>
+                                <div class="dash-btn-group">
+                                    <a class="dash-btn" href="pesanan_detail.php?id=<?= (int) $pesananRow['id_pesanan'] ?>&amp;asal=daftar">
+                                        <svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Info
+                                    </a>
+                                    <a class="dash-btn" href="pesanan_ubah.php?id=<?= (int) $pesananRow['id_pesanan'] ?>&amp;asal=daftar">
+                                        <svg width="14" height="14" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>Edit
+                                    </a>
+                                    <form method="post" action="pesanan_hapus.php"
+                                        onsubmit="return confirm('Hapus pesanan <?= psnE($kode) ?>? Data yang dihapus tidak bisa dikembalikan.');">
+                                        <input type="hidden" name="id_pesanan" value="<?= (int) $pesananRow['id_pesanan'] ?>">
+                                        <button class="dash-btn dash-btn--hapus" type="submit">
+                                            <svg width="14" height="14" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Hapus
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
 </section>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

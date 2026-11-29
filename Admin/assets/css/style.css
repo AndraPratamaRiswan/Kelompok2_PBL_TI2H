@@ -93,7 +93,7 @@ button { cursor: pointer; }
 .button:hover { background: #c5cbd2; }
 .button-primary { background: #3e5d79; color: #fff; }
 .button-primary:hover { background: #314c65; }
-.button-report { background: #d7d9dc; }
+.button-report { background: #fff; }
 .button-neutral { min-width: 64px; }
 .button-delete { background: #f0d6d5; color: #823b39; }
 .button-delete:hover { background: #e7c3c1; }
@@ -110,7 +110,63 @@ button { cursor: pointer; }
 .analytics-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; margin-bottom: 14px; }
 .panel { min-width: 0; padding: 14px; border-radius: 8px; background: #bfd0df; }
 .panel h2, .orders-panel h2 { margin: 0; font-size: 17px; }
-.chart-wrap { position: relative; height: 260px; margin-top: 12px; }
+.chart-wrap { position: relative; height: 300px; margin-top: 12px; }
+.chart-wrap--fill { flex: 1; height: auto; min-height: 320px; }
+.chart-wrap--fill canvas { position: absolute; inset: 0; }
+
+/* ===== Dashboard (tampilan baru) ===== */
+.dash-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 8px; margin-bottom: 8px; }
+.dash-main { display: grid; gap: 8px; min-width: 0; align-content: start; }
+.dash-card { min-width: 0; padding: 14px 16px; border-radius: 12px; background: var(--white); box-shadow: 0 1px 4px rgba(31, 47, 67, .12); }
+.dash-card h2 { margin: 0; font-size: 17px; }
+.dash-sub { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+.dash-side { display: flex; flex-direction: column; }
+
+.dash-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dash-stat { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; min-height: 88px; }
+.dash-stat p { margin: 0; color: var(--muted); font-size: 14px; }
+.dash-stat strong { display: block; margin-top: 8px; font-size: 24px; line-height: 1.1; overflow-wrap: anywhere; }
+.dash-stat__icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; }
+.dash-stat__icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dash-stat__icon--ungu   { background: #ece9ff; color: #6c5ce7; }
+.dash-stat__icon--kuning { background: #fdf0d5; color: #e69a0b; }
+.dash-stat__icon--hijau  { background: #dff5ea; color: #1f9d6b; }
+
+.dash-orders { margin-bottom: 8px; }
+.dash-orders__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.dash-orders__actions { display: flex; gap: 8px; }
+.dash-action { display: inline-flex; align-items: center; min-height: 34px; padding: 6px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none; transition: background .15s ease; }
+.dash-action--tambah { background: #2f855a; color: #fff; }
+.dash-action--tambah:hover { background: #276749; }
+.dash-action--semua { background: var(--panel-blue); color: var(--navy); }
+.dash-action--semua:hover { background: #9fcbea; }
+.dash-table-wrap { max-height: 310px; overflow: auto; }
+.dash-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.dash-table th { position: sticky; top: 0; z-index: 1; padding: 10px; background: #eef3f7; font-weight: 600; text-align: center; white-space: nowrap; }
+.dash-table th:first-child { border-radius: 10px 0 0 10px; }
+.dash-table th:last-child { border-radius: 0 10px 10px 0; }
+.dash-table td { padding: 10px; border-bottom: 1px solid #e8edf2; text-align: center; vertical-align: middle; }
+.dash-table small { display: block; color: var(--muted); font-size: 11px; }
+.dash-table .status-pill { display: inline-block; min-width: 92px; padding: 4px 10px; }
+.dash-chip { display: inline-block; padding: 4px 12px; border-radius: 7px; background: #eceafc; color: #5b4bd1; font-size: 12px; font-weight: 600; }
+.dash-btn-group { display: flex; justify-content: center; gap: 6px; }
+.dash-btn { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 12px; border: 1px solid #cdd5de; border-radius: 7px; background: #fff; color: var(--text); font-size: 12px; font-weight: 600; text-decoration: none; }
+.dash-btn:hover { background: #eef3f7; }
+.dash-btn svg { flex: none; margin-right: 5px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dash-btn--hapus { border-color: #ebc9c7; background: #f0d6d5; color: #823b39; }
+.dash-btn--hapus:hover { background: #e7c3c1; }
+.dash-table-wrap--penuh { max-height: none; }
+.dash-btn-group form { margin: 0; }
+.dash-btn-group button.dash-btn { cursor: pointer; }
+
+@media (max-width: 850px) {
+    .dash-layout { grid-template-columns: 1fr; }    
+    .dash-side .chart-wrap--fill { min-height: 300px; }
+}
+@media (max-width: 520px) {
+    .dash-stats { grid-template-columns: 1fr; }
+    .dash-orders__head { flex-direction: column; }
+}
 
 
 /* daftar pesanan, area biru dengan isinya bisa di scroll */
