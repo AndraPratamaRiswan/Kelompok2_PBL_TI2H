@@ -421,3 +421,44 @@ button { cursor: pointer; }
 .modal-error { margin-top: 10px; padding: 8px 10px; border-radius: 7px; background: #fdecec; color: #b3261e; font-size: 14px; }
 .modal-error[hidden] { display: none; }
 .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+
+.filter-tanggal {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+.tgl-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 999px;
+    padding: 8px 18px;
+    min-width: 230px;
+    transition: border-color .15s, box-shadow .15s;
+}
+.tgl-field:focus-within {
+    border-color: #3f5f7a;
+    box-shadow: 0 0 0 3px rgba(63, 95, 122, .18);
+}
+.tgl-field span {
+    font-size: 13px;
+    font-weight: 700;
+    color: #3f5f7a;
+}
+.tgl-field input[type="date"] {
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font: inherit;
+    color: #1e293b;
+    flex: 1;
+    cursor: pointer;
+}
+.tgl-sep {
+    color: #64748b;
+    font-size: 18px;
+}

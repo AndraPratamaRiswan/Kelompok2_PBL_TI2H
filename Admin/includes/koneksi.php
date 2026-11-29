@@ -1,10 +1,10 @@
 <?php
 require_once __DIR__ . '/auth.php';
 $host = 'localhost';
-$port = '5432';
-$db   = 'SIKAT_UPDATED';
+$port = '5433';
+$db   = 'sikat_db';
 $user = 'postgres';
-$pass = 'Halonamakuyayogg123_';
+$pass = 'postgres';
 
 try {
     $pdo = new PDO(

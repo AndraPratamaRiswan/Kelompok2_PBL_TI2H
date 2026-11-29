@@ -84,7 +84,7 @@ require __DIR__ . '/includes/header.php';
             <div><dt>Nama</dt><dd><?= psnE($pesanan['nama_pembeli']) ?></dd></div>
             <div><dt>Nomor HP</dt><dd><?= psnE($pesanan['no_hp']) ?></dd></div>
             <div><dt>Alamat</dt><dd><?= psnE($pesanan['alamat_pengiriman']) ?></dd></div>
-            <div><dt>Tanggal Kirim</dt><dd><?= psnE(date('d/m/Y', strtotime((string) $pesanan['tanggal_pengiriman']))) ?></dd></div>
+            <div><dt>Tanggal Kirim</dt><dd><?= psnE(psnTanggalHari($pesanan['tanggal_pengiriman'], 'panjang')) ?></dd></div>
             <div><dt>Jam Kirim</dt><dd><?= psnE(substr((string) $pesanan['jam_pengiriman'], 0, 5)) ?> WIB</dd></div>
         </dl>
     </section>

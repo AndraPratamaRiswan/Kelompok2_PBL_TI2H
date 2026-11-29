@@ -100,7 +100,7 @@ require __DIR__ . '/includes/header.php';
                                 <?= psnE($pesananRow['nama_pembeli']) ?>
                                 <small><?= psnE($pesananRow['ringkasan_menu']) ?></small>
                             </td>
-                            <td><?= psnE(psnTanggalIndo($pesananRow['tanggal_pengiriman'])) ?></td>
+                            <td><?= psnE(psnTanggalHari($pesananRow['tanggal_pengiriman'], 'pendek')) ?></td>
                             <td><?= psnRupiah($pesananRow['total_harga']) ?></td>
                             <td><span class="status-pill <?= psnKelasBayar((string) $pesananRow['status_pembayaran']) ?>"><?= psnE($pesananRow['status_pembayaran']) ?></span></td>
                             <td><span class="dash-chip"><?= psnE($pesananRow['status_pesanan']) ?></span></td>

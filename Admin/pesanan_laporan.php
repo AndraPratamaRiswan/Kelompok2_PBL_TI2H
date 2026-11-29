@@ -7,48 +7,41 @@ require_once __DIR__ . '/includes/pesanan_helper.php';
 
 date_default_timezone_set('Asia/Jakarta');
 
-function laporanNamaBulan(string $periode): string
-{
-    $bulan = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-              'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-    [$tahun, $bln] = explode('-', $periode);
-    return $bulan[(int) $bln] . ' ' . $tahun;
-}
+// function laporanNamaBulan(string $periode): string
+// {
+//     $bulan = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+//               'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+//     [$tahun, $bln] = explode('-', $periode);
+//     return $bulan[(int) $bln] . ' ' . $tahun;
+// }
 
 // ---- periode yang dipilih (format YYYY-MM) ----
 $error = '';
-$daftarPeriode = [];
-try {
-    $daftarPeriode = lapPeriodeTersedia($pdo);
-} catch (PDOException $e) {
-    $error = 'Data laporan gagal dibaca. Detail: ' . $e->getMessage();
-}
 
-// bulan ini selalu ada di pilihan, walaupun belum ada pesanan selesai
-$bulanIni = date('Y-m');
-if (!in_array($bulanIni, $daftarPeriode, true)) {
-    $daftarPeriode[] = $bulanIni;
-    rsort($daftarPeriode);
-}
+$hariIni      = new DateTimeImmutable('today');
+$awalDefault  = $hariIni->modify('first day of this month');
+$akhirDefault = $hariIni->modify('last day of this month');
 
-$periode = (string) ($_GET['periode'] ?? '');
-if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periode)) {
-    // belum memilih: pakai bulan terbaru yang punya data, kalau tidak ada pakai bulan ini
-    $periode = $daftarPeriode[0] ?? $bulanIni;
-    foreach ($daftarPeriode as $kandidat) {
-        if ($kandidat <= $bulanIni) {
-            $periode = $kandidat;
-            break;
-        }
-    }
+$awal  = lapParseTanggal($_GET['awal']  ?? null) ?? $awalDefault;
+$akhir = lapParseTanggal($_GET['akhir'] ?? null) ?? $akhirDefault;
+
+$peringatan = '';
+if ($akhir < $awal) {
+    $peringatan = 'Tanggal akhir tidak boleh lebih awal dari tanggal mulai. Periode dikembalikan ke bulan ini.';
+    $awal  = $awalDefault;
+    $akhir = $akhirDefault;
+} elseif ($awal->diff($akhir)->days > 366) {
+    $peringatan = 'Rentang maksimal satu tahun. Periode dikembalikan ke bulan ini.';
+    $awal  = $awalDefault;
+    $akhir = $akhirDefault;
 }
-$periodeLabel = laporanNamaBulan($periode);
+$periodeLabel = psnTanggalHari($awal->format('Y-m-d')) . ' s.d. ' . psnTanggalHari($akhir->format('Y-m-d'));
 
 // ---- data transaksi ----
 $transaksi = [];
 if ($error === '') {
     try {
-        foreach (lapTransaksi($pdo, $periode) as $r) {
+        foreach (lapTransaksi($pdo, $awal, $akhir) as $r) {
             $transaksi[] = [
                 'id_pesanan' => psnKode((int) $r['id_pesanan']),
                 'tanggal'    => $r['tanggal_dipesan'],
@@ -83,7 +76,7 @@ function laporanRupiah($nilai): string
 
 function laporanTanggal($tanggal): string
 {
-    return date('d/m/Y', strtotime($tanggal));
+    return psnTanggalHari($tanggal, 'pendek');
 }
 
 // fungsi untuk menyiapkan teks pdf
@@ -223,7 +216,7 @@ function laporanBuatPdf(string $periodeLabel, array $baris, int $totalQty, int $
 // pas tombol unduh dipencet, file pdf langsung dibuat dan dikirim ke browser
 if (($_GET['unduh'] ?? '') === 'pdf' && $error === '' && !empty($transaksi)) {
     $pdf = laporanBuatPdf($periodeLabel, $transaksi, $totalQty, $jumlahJenisMenu, $totalPendapatan);
-    header('Content-Type: application/pdf');
+    header('Content-Disposition: attachment; filename="laporan-transaksi-' . $awal->format('Ymd') . '-' . $akhir->format('Ymd') . '.pdf"');
     header('Content-Disposition: attachment; filename="laporan-transaksi-' . $periode . '.pdf"');
     header('Content-Length: ' . strlen($pdf));
     echo $pdf;
@@ -256,16 +249,32 @@ require __DIR__ . '/includes/header.php';
 
     <div class="report-content">
         <!-- pilih periode per bulan, halaman dimuat ulang otomatis -->
-        <form method="get" action="pesanan_laporan.php" class="report-filter no-print">
-            <label for="periode">Periode</label>
-            <select id="periode" name="periode" onchange="this.form.submit()">
-                <?php foreach ($daftarPeriode as $opsi): ?>
-                    <option value="<?= psnE($opsi) ?>" <?= $opsi === $periode ? 'selected' : '' ?>><?= psnE(laporanNamaBulan($opsi)) ?></option>
-                <?php endforeach; ?>
-            </select>
-            <noscript><button class="button button-primary" type="submit">Tampilkan</button></noscript>
-        </form>
+<form method="get" class="filter-tanggal">
+    <label class="tgl-field">
+        <span>Dari</span>
+        <input type="date" name="awal" value="<?= psnE($awal->format('Y-m-d')) ?>"
+               onchange="this.form.requestSubmit()">
+    </label>
+    <span class="tgl-sep" aria-hidden="true">→</span>
+    <label class="tgl-field">
+        <span>Sampai</span>
+        <input type="date" name="akhir" id="akhir" value="<?= psnE($akhir->format('Y-m-d')) ?>"
+               min="<?= psnE($awal->format('Y-m-d')) ?>"
+               onchange="this.form.requestSubmit()">
+    </label>
+</form>
 
+<?php if ($peringatan !== ''): ?>
+    <p class="no-print"><?= psnE($peringatan) ?></p>
+<?php endif; ?>
+
+<script>
+// tanggal akhir tidak boleh lebih awal dari tanggal mulai (kenyamanan saja,
+// pemeriksaan sebenarnya tetap di PHP)
+document.getElementById('awal').addEventListener('change', function () {
+    document.getElementById('akhir').min = this.value;
+});
+</script>
         <div class="report-summary">
             <div class="report-summary-card">
                 <span>Total Box</span>
@@ -324,7 +333,7 @@ require __DIR__ . '/includes/header.php';
         <div class="report-actions no-print">
             <a class="button button-neutral" href="index.php">Batal</a>
             <?php if (!empty($transaksi)): ?>
-                <a class="button button-primary" href="pesanan_laporan.php?unduh=pdf&amp;periode=<?= psnE($periode) ?>">Unduh PDF</a>
+                <a class="button button-primary" href="pesanan_laporan.php?unduh=pdf&amp;awal=<?= psnE($awal->format('Y-m-d')) ?>&amp;akhir=<?= psnE($akhir->format('Y-m-d')) ?>">Unduh PDF</a>
             <?php else: ?>
                 <button class="button button-primary" type="button" disabled title="Tidak ada data untuk diunduh">Unduh PDF</button>
             <?php endif; ?>

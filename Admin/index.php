@@ -44,7 +44,7 @@ try {
             'ringkasan_menu' => $baris['ringkasan_menu'],
             'status_pesanan' => $baris['status_pesanan'],
             'status_pembayaran' => $baris['status_pembayaran'],
-            'tanggal' => psnTanggalIndo($baris['tanggal_pengiriman']),
+            'tanggal' => psnTanggalHari($baris['tanggal_pengiriman'], 'panjang'),
         ];
     }
 } catch (PDOException $e) {

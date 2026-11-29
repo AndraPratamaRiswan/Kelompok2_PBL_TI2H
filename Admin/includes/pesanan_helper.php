@@ -64,7 +64,28 @@ function psnTanggalIndo(?string $tanggal): string
     }
     return (int) date('j', $waktu) . ' ' . $bulan[(int) date('n', $waktu)] . ' ' . date('Y', $waktu);
 }
+function psnTanggalHari(?string $tanggal, string $mode = 'panjang'): string
+{
+    if (!$tanggal) {
+        return '-';
+    }
+    $waktu = strtotime($tanggal);
+    if ($waktu === false) {
+        return (string) $tanggal;
+    }
 
+    $hari  = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    $bulan = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+              'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+    $h = $hari[(int) date('w', $waktu)];   // 0 = Minggu ... 6 = Sabtu
+
+    if ($mode === 'pendek') {
+        return substr($h, 0, 3) . ', ' . date('d/m/Y', $waktu);   // Min, 25/10/2026
+    }
+    return $h . ', ' . (int) date('j', $waktu) . ' '
+         . $bulan[(int) date('n', $waktu)] . ' ' . date('Y', $waktu);   // Minggu, 25 Oktober 2026
+}
 // Satu baris menu (dropdown + jumlah). Markup sama dengan form tambah/edit pesanan
 // yang sudah ada, jadi assets/js/pesanan.js dan CSS lama langsung bisa dipakai.
 // Minimal jumlah box per menu saat admin menambah pesanan baru

@@ -14,10 +14,9 @@ function lapPeriodeTersedia(PDO $pdo): array
 }
 
 // Satu baris per menu per pesanan selesai pada bulan $periode ('YYYY-MM').
-function lapTransaksi(PDO $pdo, string $periode): array
+function lapTransaksi(PDO $pdo, DateTimeImmutable $awal, DateTimeImmutable $akhir): array
 {
-    $awal = DateTimeImmutable::createFromFormat('!Y-m-d', $periode . '-01');
-    $akhir = $awal->modify('+1 month');
+    $batas = $akhir->modify('+1 day');   // tanggal akhir ikut tercakup
 
     $sql = "SELECT p.id_pesanan, p.tanggal_dipesan, m.nama_menu,
                    dp.jumlah, dp.harga_satuan, dp.subtotal
@@ -26,9 +25,24 @@ function lapTransaksi(PDO $pdo, string $periode): array
             JOIN menu m ON m.id_menu = dp.id_menu
             WHERE p.status_pesanan = 'Selesai'
               AND p.tanggal_dipesan >= CAST(:awal AS date)
-              AND p.tanggal_dipesan <  CAST(:akhir AS date)
+              AND p.tanggal_dipesan <  CAST(:batas AS date)
             ORDER BY p.tanggal_dipesan, p.id_pesanan, m.nama_menu";
     $stmt = $pdo->prepare($sql);
-    $stmt->execute([':awal' => $awal->format('Y-m-d'), ':akhir' => $akhir->format('Y-m-d')]);
+    $stmt->execute([
+        ':awal'  => $awal->format('Y-m-d'),
+        ':batas' => $batas->format('Y-m-d'),
+    ]);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+function lapParseTanggal(?string $nilai): ?DateTimeImmutable
+{
+    if ($nilai === null || $nilai === '') {
+        return null;
+    }
+    $t = DateTimeImmutable::createFromFormat('!Y-m-d', $nilai);
+    // PHP bisa "membetulkan" 2026-02-31 jadi 3 Maret, jadi cek balik formatnya sama
+    if (!$t || $t->format('Y-m-d') !== $nilai) {
+        return null;
+    }
+    return $t;
 }
