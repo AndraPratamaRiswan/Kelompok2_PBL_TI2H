@@ -43,6 +43,7 @@ if ($error === '') {
     try {
         foreach (lapTransaksi($pdo, $awal, $akhir) as $r) {
             $transaksi[] = [
+                'id_raw'     => (int) $r['id_pesanan'],
                 'id_pesanan' => psnKode((int) $r['id_pesanan']),
                 'tanggal'    => $r['tanggal_dipesan'],
                 'menu'       => $r['nama_menu'],
@@ -55,6 +56,28 @@ if ($error === '') {
         $error = 'Data laporan gagal dibaca. Detail: ' . $e->getMessage();
     }
 }
+
+// kelompokkan per pesanan (SKKT), lengkap dengan nama pembeli dan subtotal
+$kelompok = [];
+foreach ($transaksi as $row) {
+    $id = $row['id_raw'];
+    if (!isset($kelompok[$id])) {
+        $kelompok[$id] = ['kode' => $row['id_pesanan'], 'tanggal' => $row['tanggal'], 'nama' => '-', 'item' => [], 'qty' => 0, 'total' => 0.0];
+    }
+    $kelompok[$id]['item'][]  = $row;
+    $kelompok[$id]['qty']    += $row['qty'];
+    $kelompok[$id]['total']  += $row['total'];
+}
+if ($error === '' && !empty($kelompok)) {
+    try {
+        foreach (lapNamaPembeli($pdo, array_keys($kelompok)) as $id => $nama) {
+            $kelompok[$id]['nama'] = $nama;
+        }
+    } catch (PDOException $e) {
+        $error = 'Nama pembeli gagal dibaca. Detail: ' . $e->getMessage();
+    }
+}
+$jumlahPesanan = count($kelompok);
 
 // hitung total box, pendapatan, ama jumlah jenis menu
 $totalQty = 0;
@@ -216,8 +239,8 @@ function laporanBuatPdf(string $periodeLabel, array $baris, int $totalQty, int $
 // pas tombol unduh dipencet, file pdf langsung dibuat dan dikirim ke browser
 if (($_GET['unduh'] ?? '') === 'pdf' && $error === '' && !empty($transaksi)) {
     $pdf = laporanBuatPdf($periodeLabel, $transaksi, $totalQty, $jumlahJenisMenu, $totalPendapatan);
+    header('Content-Type: application/pdf');
     header('Content-Disposition: attachment; filename="laporan-transaksi-' . $awal->format('Ymd') . '-' . $akhir->format('Ymd') . '.pdf"');
-    header('Content-Disposition: attachment; filename="laporan-transaksi-' . $periode . '.pdf"');
     header('Content-Length: ' . strlen($pdf));
     echo $pdf;
     exit;
@@ -228,117 +251,132 @@ $activeNav = 'dashboard';
 require __DIR__ . '/includes/header.php';
 ?>
 
-<section class="page-heading">
+<?php $namaPenandatangan = 'Tya'; // ganti dengan nama pemilik / penanggung jawab ?>
+
+<section class="page-heading no-print">
     <div>
         <h1>Cetak Laporan Transaksi</h1>
         <p class="page-description">Ringkasan transaksi pesanan yang sudah selesai.</p>
     </div>
-    <a class="button button-neutral no-print" href="index.php">Kembali ke Dashboard</a>
+    <a class="button button-neutral" href="index.php">Kembali ke Dashboard</a>
 </section>
 
 <?php if ($error !== ''): ?>
-    <div class="form-message form-message--error"><?= psnE($error) ?></div>
+    <div class="form-message form-message--error no-print"><?= psnE($error) ?></div>
 <?php endif; ?>
 
-<section class="report-panel">
-    <div class="report-header">
-        <h2>Cetak Laporan Transaksi</h2>
-        <p>SIKAT - Catering Nasi Kotak Malang by Tya</p>
-        <p>Jl. Raya Malang No. 123 | WA: 0812-3768-xxxx</p>
+<!-- panel pengaturan: tidak ikut tercetak -->
+<section class="lap-kontrol no-print">
+    <form method="get" class="filter-tanggal">
+        <label class="tgl-field">
+            <span>Dari</span>
+            <input type="date" name="awal" id="awal" value="<?= psnE($awal->format('Y-m-d')) ?>"
+                   onchange="this.form.requestSubmit()">
+        </label>
+        <span class="tgl-sep" aria-hidden="true">→</span>
+        <label class="tgl-field">
+            <span>Sampai</span>
+            <input type="date" name="akhir" id="akhir" value="<?= psnE($akhir->format('Y-m-d')) ?>"
+                   min="<?= psnE($awal->format('Y-m-d')) ?>"
+                   onchange="this.form.requestSubmit()">
+        </label>
+    </form>
+
+    <div class="lap-kontrol__aksi">
+        <?php if (!empty($transaksi)): ?>
+            <button class="button button-primary" type="button" onclick="window.print()">Cetak</button>
+            <a class="button button-neutral" href="pesanan_laporan.php?unduh=pdf&amp;awal=<?= psnE($awal->format('Y-m-d')) ?>&amp;akhir=<?= psnE($akhir->format('Y-m-d')) ?>">Unduh PDF</a>
+        <?php else: ?>
+            <button class="button button-primary" type="button" disabled title="Tidak ada data untuk dicetak">Cetak</button>
+        <?php endif; ?>
     </div>
 
-    <div class="report-content">
-        <!-- pilih periode per bulan, halaman dimuat ulang otomatis -->
-<form method="get" class="filter-tanggal">
-    <label class="tgl-field">
-        <span>Dari</span>
-        <input type="date" name="awal" value="<?= psnE($awal->format('Y-m-d')) ?>"
-               onchange="this.form.requestSubmit()">
-    </label>
-    <span class="tgl-sep" aria-hidden="true">→</span>
-    <label class="tgl-field">
-        <span>Sampai</span>
-        <input type="date" name="akhir" id="akhir" value="<?= psnE($akhir->format('Y-m-d')) ?>"
-               min="<?= psnE($awal->format('Y-m-d')) ?>"
-               onchange="this.form.requestSubmit()">
-    </label>
-</form>
-
-<?php if ($peringatan !== ''): ?>
-    <p class="no-print"><?= psnE($peringatan) ?></p>
-<?php endif; ?>
+    <?php if ($peringatan !== ''): ?>
+        <p class="lap-kontrol__peringatan"><?= psnE($peringatan) ?></p>
+    <?php endif; ?>
+</section>
 
 <script>
-// tanggal akhir tidak boleh lebih awal dari tanggal mulai (kenyamanan saja,
-// pemeriksaan sebenarnya tetap di PHP)
 document.getElementById('awal').addEventListener('change', function () {
     document.getElementById('akhir').min = this.value;
 });
 </script>
-        <div class="report-summary">
-            <div class="report-summary-card">
-                <span>Total Box</span>
-                <strong><?= number_format($totalQty, 0, ',', '.') ?></strong>
-            </div>
-            <div class="report-summary-card">
-                <span>Jenis Menu</span>
-                <strong><?= $jumlahJenisMenu ?></strong>
-            </div>
-            <div class="report-summary-card report-summary-card--dark">
-                <span>Total Pendapatan</span>
-                <strong><?= laporanRupiah($totalPendapatan) ?></strong>
-            </div>
-        </div>
 
-        <div class="report-table-wrap">
-            <table class="report-table">
-                <thead>
-                    <tr>
-                        <th>ID Pesanan</th>
-                        <th>Tanggal</th>
-                        <th>Menu</th>
-                        <th>Jumlah</th>
-                        <th>Harga Satuan</th>
-                        <th>Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if (empty($transaksi)): ?>
-                        <tr>
-                            <td colspan="6" style="text-align:center">Belum ada pesanan selesai pada <?= psnE($periodeLabel) ?>.</td>
-                        </tr>
-                    <?php endif; ?>
-                    <?php foreach ($transaksi as $row): ?>
-                        <tr>
-                            <td><?= htmlspecialchars($row['id_pesanan'], ENT_QUOTES, 'UTF-8') ?></td>
-                            <td><?= htmlspecialchars(laporanTanggal($row['tanggal']), ENT_QUOTES, 'UTF-8') ?></td>
-                            <td><?= htmlspecialchars($row['menu'], ENT_QUOTES, 'UTF-8') ?></td>
-                            <td><?= number_format($row['qty'], 0, ',', '.') ?> Box</td>
-                            <td><?= laporanRupiah($row['harga']) ?></td>
-                            <td><?= laporanRupiah($row['total']) ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <td colspan="3">Total Keseluruhan</td>
-                        <td><?= number_format($totalQty, 0, ',', '.') ?> Box</td>
-                        <td></td>
-                        <td><?= laporanRupiah($totalPendapatan) ?></td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
+<!-- lembar laporan: inilah yang tercetak -->
+<article class="lap-kertas">
+    <header class="lap-kop">
+        <h2>SIKAT - Catering Nasi Kotak Malang by Tya</h2>
+        <p>Jl. Raya Malang No. 123 | WA: 0812-3768-xxxx</p>
+    </header>
 
-        <div class="report-actions no-print">
-            <a class="button button-neutral" href="index.php">Batal</a>
-            <?php if (!empty($transaksi)): ?>
-                <a class="button button-primary" href="pesanan_laporan.php?unduh=pdf&amp;awal=<?= psnE($awal->format('Y-m-d')) ?>&amp;akhir=<?= psnE($akhir->format('Y-m-d')) ?>">Unduh PDF</a>
-            <?php else: ?>
-                <button class="button button-primary" type="button" disabled title="Tidak ada data untuk diunduh">Unduh PDF</button>
-            <?php endif; ?>
-        </div>
+    <div class="lap-judul">
+        <h3>Laporan Transaksi Penjualan</h3>
+        <p>Periode: <?= psnE($periodeLabel) ?></p>
     </div>
-</section>
+
+    <table class="lap-ringkasan">
+        <tr><td>Jumlah Pesanan</td><td>:</td><td><?= $jumlahPesanan ?> pesanan</td></tr>
+        <tr><td>Total Box</td><td>:</td><td><?= number_format($totalQty, 0, ',', '.') ?> Box</td></tr>
+        <tr><td>Jumlah Jenis Menu</td><td>:</td><td><?= $jumlahJenisMenu ?> jenis</td></tr>
+        <tr><td>Total Pendapatan</td><td>:</td><td><?= laporanRupiah($totalPendapatan) ?></td></tr>
+    </table>
+
+    <table class="lap-tabel">
+        <thead>
+            <tr>
+                <th style="width:7%">No.</th>
+                <th>Menu</th>
+                <th style="width:13%">Jumlah</th>
+                <th style="width:19%">Harga Satuan</th>
+                <th style="width:19%">Total</th>
+            </tr>
+        </thead>
+
+        <?php if (empty($kelompok)): ?>
+            <tbody>
+                <tr><td colspan="5" class="rata-tengah">Belum ada pesanan selesai pada periode ini.</td></tr>
+            </tbody>
+        <?php endif; ?>
+
+        <?php $noPesanan = 0; ?>
+        <?php foreach ($kelompok as $k): ?>
+            <tbody class="lap-grup">
+                <tr class="lap-grup__judul">
+                    <td colspan="5">
+                        <?= ++$noPesanan ?>. <strong><?= psnE($k['kode']) ?></strong>
+                        &nbsp;|&nbsp; Atas nama: <strong><?= psnE($k['nama']) ?></strong>
+                        &nbsp;|&nbsp; Tanggal: <?= psnE(laporanTanggal($k['tanggal'])) ?>
+                    </td>
+                </tr>
+                <?php foreach ($k['item'] as $i => $row): ?>
+                    <tr>
+                        <td class="rata-tengah"><?= $i + 1 ?></td>
+                        <td><?= psnE($row['menu']) ?></td>
+                        <td class="rata-tengah"><?= number_format($row['qty'], 0, ',', '.') ?> Box</td>
+                        <td class="rata-kanan"><?= laporanRupiah($row['harga']) ?></td>
+                        <td class="rata-kanan"><?= laporanRupiah($row['total']) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                <tr class="lap-grup__subtotal">
+                    <td colspan="2" class="rata-kanan">Subtotal <?= psnE($k['kode']) ?></td>
+                    <td class="rata-tengah"><?= number_format($k['qty'], 0, ',', '.') ?> Box</td>
+                    <td></td>
+                    <td class="rata-kanan"><?= laporanRupiah($k['total']) ?></td>
+                </tr>
+            </tbody>
+        <?php endforeach; ?>
+
+        <tfoot>
+            <tr>
+                <td colspan="2" class="rata-kanan">TOTAL KESELURUHAN</td>
+                <td class="rata-tengah"><?= number_format($totalQty, 0, ',', '.') ?> Box</td>
+                <td></td>
+                <td class="rata-kanan"><?= laporanRupiah($totalPendapatan) ?></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <p class="lap-catatan">Dicetak pada <?= date('d/m/Y H:i') ?> WIB melalui sistem SIKAT.</p>
+</article>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>
