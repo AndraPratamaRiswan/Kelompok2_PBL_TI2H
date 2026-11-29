@@ -43,7 +43,9 @@ CREATE OR REPLACE VIEW public.v_data_pesanan AS
     p.total_harga,
     p.biaya_ongkir,
     p.updated_at,
-    p.jumlah_dp
+    p.jumlah_dp,
+    dp.jumlah,
+    p.jam_pengiriman
    FROM (((public.pesanan p
      JOIN public.pembeli pb ON ((p.id_pembeli = pb.id_pembeli)))
      JOIN public.detail_pesanan dp ON ((p.id_pesanan = dp.id_pesanan)))

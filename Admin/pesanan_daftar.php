@@ -22,11 +22,36 @@ $kodePesan = $_GET['pesan'] ?? '';
 $pesan = $pesanMap[$kodePesan] ?? null;
 
 $error = '';
+
 try {
     $daftarPesanan = psnDaftar($pdo, $q, $status);
 } catch (PDOException $e) {
     $daftarPesanan = [];
     $error = 'Data pesanan gagal dibaca. Periksa tabel pesanan, pembeli, dan detail_pesanan. Detail: ' . $e->getMessage();
+}
+
+// pembagian halaman: 7 pesanan per halaman
+$perHalaman   = 7;
+$totalPesanan = count($daftarPesanan);
+$totalHalaman = max(1, (int) ceil($totalPesanan / $perHalaman));
+$halaman      = min(max(1, (int) ($_GET['hal'] ?? 1)), $totalHalaman);
+$offset       = ($halaman - 1) * $perHalaman;
+$daftarTampil = array_slice($daftarPesanan, $offset, $perHalaman);
+
+// alamat tiap halaman, dengan pencarian dan filter status tetap terbawa
+$urlHalaman = function (int $h) use ($q, $status): string {
+    $param = ['q' => $q, 'status' => $status, 'hal' => $h];
+    return 'pesanan_daftar.php?' . http_build_query(array_filter($param, fn($v) => $v !== ''));
+};
+
+// nomor yang ditampilkan: awal, akhir, dan sekitar halaman aktif
+$nomor = [];
+for ($i = 1; $i <= $totalHalaman; $i++) {
+    if ($i === 1 || $i === $totalHalaman || abs($i - $halaman) <= 1) {
+        $nomor[] = $i;
+    } elseif (end($nomor) !== '…') {
+        $nomor[] = '…';
+    }
 }
 
 $pageTitle = 'Daftar Pesanan';
@@ -55,7 +80,7 @@ require __DIR__ . '/includes/header.php';
 <section class="catalog-toolbar" style="grid-template-columns: 1fr;">
     <form method="get" action="pesanan_daftar.php" class="catalog-search">
         <input type="search" name="q" value="<?= psnE($q) ?>" placeholder="Cari nama, nomor HP, atau kode pesanan" aria-label="Cari pesanan">
-        <select class="simple-select" name="status" aria-label="Status pesanan">
+        <select class="simple-select" name="status" aria-label="Status pesanan" onchange="this.form.submit()">
             <option value="">Semua status</option>
             <?php foreach (psnDaftarStatusPesanan() as $opsi): ?>
                 <option value="<?= psnE($opsi) ?>" <?= $status === $opsi ? 'selected' : '' ?>><?= psnE($opsi) ?></option>
@@ -77,7 +102,7 @@ require __DIR__ . '/includes/header.php';
         <p class="empty-state">Pesanan tidak ditemukan.</p>
     <?php elseif (!empty($daftarPesanan)): ?>
         <div class="dash-table-wrap dash-table-wrap--penuh">
-            <table class="dash-table">
+            <table class="dash-table dash-table--besar">
                 <thead>
                     <tr>
                         <th>Id</th>
@@ -91,7 +116,7 @@ require __DIR__ . '/includes/header.php';
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($daftarPesanan as $pesananRow): ?>
+                    <?php foreach ($daftarTampil as $pesananRow): ?>
                         <?php $kode = psnKode((int) $pesananRow['id_pesanan']); ?>
                         <tr>
                             <td><?= psnE($kode) ?></td>
@@ -126,6 +151,30 @@ require __DIR__ . '/includes/header.php';
                 </tbody>
             </table>
         </div>
+        <?php if ($totalHalaman > 1): ?>
+    <nav class="dash-pagination" aria-label="Halaman pesanan">
+        <?php if ($halaman > 1): ?>
+            <a class="dash-page" href="<?= psnE($urlHalaman($halaman - 1)) ?>" aria-label="Halaman sebelumnya">‹</a>
+        <?php endif; ?>
+
+        <?php foreach ($nomor as $n): ?>
+            <?php if ($n === '…'): ?>
+                <span class="dash-page dash-page--gap">…</span>
+            <?php else: ?>
+                <a class="dash-page<?= $n === $halaman ? ' is-active' : '' ?>"
+                   href="<?= psnE($urlHalaman($n)) ?>"
+                   <?= $n === $halaman ? 'aria-current="page"' : '' ?>><?= $n ?></a>
+            <?php endif; ?>
+        <?php endforeach; ?>
+
+        <?php if ($halaman < $totalHalaman): ?>
+            <a class="dash-page" href="<?= psnE($urlHalaman($halaman + 1)) ?>" aria-label="Halaman berikutnya">›</a>
+        <?php endif; ?>
+    </nav>
+    <p class="dash-sub" style="text-align:center;">
+        Menampilkan <?= $offset + 1 ?>–<?= $offset + count($daftarTampil) ?> dari <?= $totalPesanan ?> pesanan
+    </p>
+<?php endif; ?>
     <?php endif; ?>
 </section>
 

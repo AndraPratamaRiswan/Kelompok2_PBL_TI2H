@@ -1,16 +1,21 @@
 <?php
-function tampilDaftarPesanan(PDO $pdo){
-    $sql = "SELECT id_pesanan, 
-    'Pesanan '|| nama_pembeli as nama_pemesan, 
-    tanggal_dipesan, 
-    tanggal_pengiriman, 
-    status_pesanan, 
-    status_pembayaran FROM pesanan
-    ORDER BY tanggal_dipesan DESC";
+// Pesanan yang belum selesai untuk dashboard, dari view v_data_pesanan,
+// diurutkan dari tanggal kirim paling dekat.
+// View ini satu baris per item menu, jadi di sini digabung lagi per pesanan.
+function dashPesananBelumSelesai(PDO $pdo): array
+{
+    $sql = "SELECT id_pesanan, nama_pembeli, no_hp,
+                   tanggal_pengiriman, jam_pengiriman,
+                   status_pesanan, status_pembayaran,
+                   STRING_AGG(nama_menu || ' (' || CAST(jumlah AS text) || ' box)', ', ' ORDER BY nama_menu) AS ringkasan_menu
+            FROM v_data_pesanan
+            WHERE status_pesanan <> 'Selesai'
+            GROUP BY id_pesanan, nama_pembeli, no_hp,
+                     tanggal_pengiriman, jam_pengiriman,
+                     status_pesanan, status_pembayaran
+            ORDER BY tanggal_pengiriman ASC, jam_pengiriman ASC, id_pesanan ASC";
 
-    $stmt = $pdo->query($sql);
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
-
+    return $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
 }
 
 function tampilMenuTerlaris(PDO $pdo, string $tanggalAwal, string $tanggalAkhir){

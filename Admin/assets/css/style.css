@@ -155,6 +155,21 @@ button { cursor: pointer; }
 .dash-btn svg { flex: none; margin-right: 5px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .dash-btn--hapus { border-color: #ebc9c7; background: #f0d6d5; color: #823b39; }
 .dash-btn--hapus:hover { background: #e7c3c1; }
+/* baris tabel lebih besar (khusus halaman daftar pesanan) */
+.dash-table--besar { font-size: 14px; }
+.dash-table--besar th { padding: 14px 12px; }
+.dash-table--besar td { padding: 20px 12px; }
+.dash-table--besar small { margin-top: 3px; font-size: 12px; }
+.dash-table--besar .status-pill { min-width: 104px; padding: 6px 12px; font-size: 13px; }
+.dash-table--besar .dash-chip { padding: 6px 14px; font-size: 13px; }
+.dash-table--besar .dash-btn { min-height: 34px; padding: 6px 14px; font-size: 13px; }
+
+/* nomor halaman */
+.dash-pagination { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 14px; }
+.dash-page { min-width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; border: 1px solid #cdd5de; border-radius: 8px; background: #fff; color: var(--text); font-size: 13px; font-weight: 600; text-decoration: none; }
+a.dash-page:hover { background: #eef3f7; }
+.dash-page.is-active { border-color: #3e5d79; background: #3e5d79; color: #fff; }
+.dash-page--gap { border-color: transparent; background: transparent; }
 .dash-table-wrap--penuh { max-height: none; }
 .dash-btn-group form { margin: 0; }
 .dash-btn-group button.dash-btn { cursor: pointer; }

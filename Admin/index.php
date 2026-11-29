@@ -1,7 +1,6 @@
 <?php
 // Dashboard admin: semua angka, grafik, dan daftar pesanan dibaca langsung dari database.
 require_once __DIR__ . '/includes/koneksi.php';
-require_once __DIR__ . '/includes/queries/pesanan_daftar.php';
 require_once __DIR__ . '/includes/queries/dashboard.php';
 require_once __DIR__ . '/includes/pesanan_helper.php';
 
@@ -35,7 +34,7 @@ try {
 
 // daftar pesanan: hanya yang belum selesai
 try {
-    foreach (psnDaftar($pdo, '', '', true) as $baris) {
+    foreach (dashPesananBelumSelesai($pdo) as $baris) {
         $daftarPesanan[] = [
             'id' => (int) $baris['id_pesanan'],
             'kode' => psnKode((int) $baris['id_pesanan']),
