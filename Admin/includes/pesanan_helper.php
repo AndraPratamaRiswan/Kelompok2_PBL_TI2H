@@ -126,10 +126,10 @@ function psnBarisMenu(array $daftarMenu, $idDipilih = '', $jumlah = 1, int $juml
     $jumlah = is_numeric($jumlah) ? max($jumlahMin, (int) $jumlah) : $jumlahMin;
 
     return '<div class="order-item-row">'
-        . '<label class="order-menu-field">Menu'
+        . '<label class="order-menu-field"><span>Menu <span style="color: #b42318" aria-hidden="true">*</span></span>'
         . '<select name="menu_id[]" required>' . $opsi . '</select>'
         . '</label>'
-        . '<div class="order-qty-field"><span>Jumlah (box)</span>'
+        . '<div class="order-qty-field"><span>Jumlah (box) <span style="color: #b42318" aria-hidden="true">*</span></span>'
         . '<div class="qty-control">'
         . '<button type="button" class="qty-button" data-qty-change="-1">−</button>'
         . '<input type="number" name="jumlah[]" min="' . $jumlahMin . '" value="' . $jumlah . '" required>'

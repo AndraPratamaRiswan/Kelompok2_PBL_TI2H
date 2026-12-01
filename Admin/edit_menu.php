@@ -107,10 +107,10 @@ require __DIR__ . '/includes/header.php';
 
     <?php if ($menu): ?>
         <form method="post" action="edit_menu.php?id=<?= (int) $idMenu ?>" class="menu-form" enctype="multipart/form-data">
-            <label>Nama menu
+            <label><span>Nama menu <span style="color: #b42318" aria-hidden="true">*</span></span>
                 <input type="text" name="nama_menu" maxlength="100" value="<?= htmlspecialchars($nama) ?>" required>
             </label>
-            <label>Harga (Rp)
+            <label><span>Harga (Rp) <span style="color: #b42318" aria-hidden="true">*</span></span>
                 <input type="number" name="harga_menu" min="1000" step="1000" value="<?= htmlspecialchars($harga) ?>" required>
             </label>
             <label>Deskripsi

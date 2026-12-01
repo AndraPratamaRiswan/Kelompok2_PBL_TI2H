@@ -116,12 +116,12 @@ require __DIR__ . '/includes/header.php';
 <section class="menu-form-panel">
     <form method="post" action="tambah_menu.php" class="menu-form" enctype="multipart/form-data">
         <label>
-            Nama menu <span class="req">*</span>
+            <span>Nama menu <span style="color: #b42318" aria-hidden="true">*</span></span>
             <input type="text" name="nama_menu" maxlength="100" required value="<?= eMenu($formData['nama_menu']) ?>">
         </label>
 
         <label>
-            Harga (Rp) <span class="req">*</span>
+            <span>Harga (Rp) <span style="color: #b42318" aria-hidden="true">*</span></span>
             <input type="number" name="harga_menu" min="1000" step="1000" required value="<?= eMenu($formData['harga_menu']) ?>">
         </label>
 
@@ -131,7 +131,7 @@ require __DIR__ . '/includes/header.php';
         </label>
 
                 <label>
-            Kategori <span class="req">*</span>
+            Kategori
             <div class="select-with-action">
                 <select name="id_kategori" id="kategori-select">
                     <option value="">Pilih kategori</option>
@@ -168,7 +168,7 @@ require __DIR__ . '/includes/header.php';
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="judul-kategori">
         <h2 id="judul-kategori">Tambah Kategori</h2>
         <label class="modal-field">
-            Nama kategori
+            <span>Nama kategori <span style="color: #b42318" aria-hidden="true">*</span></span>
             <input type="text" id="input-kategori" maxlength="50" autocomplete="off" placeholder="Contoh: Makanan Jepang">
         </label>
         <div class="modal-error" id="error-kategori" hidden></div>

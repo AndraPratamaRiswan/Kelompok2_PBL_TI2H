@@ -213,8 +213,12 @@ a.dash-page:hover { background: #eef3f7; }
 .order-info span, .order-info small { overflow-wrap: anywhere; font-size: 11px; }
 .order-info small { color: var(--muted); }
 .status-pill { padding: 6px; border: 1px solid transparent; border-radius: 7px; text-align: center; }
-.status-pill--paid { border-color: #7da284; background: #a6c4a9; }
-.status-pill--dp { border-color: #f0e65c; background: #fff98e; }
+.status-pill--paid { border-color: #7da284; background: #a4f079; }
+.status-pill--dp { border-color: #b9b22a; background: #fffc68; }
+.status-pill--confirm{border-color: #6ca0e4; background: #DBEAFE;}
+.status-pill--process{border-color: #d8c269; background: #FEF3C7;}
+.status-pill--send{border-color: #9d8ceb; background: #e0d8ff;}
+.status-pill--done{border-color: #65dd9f; background: #D1FAE5;}
 .order-buttons { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }
 .process-status { font-size: 12px; color: var(--muted); }
 .prototype-note { margin: 10px 0 0; color: #526b81; font-size: 12px; }

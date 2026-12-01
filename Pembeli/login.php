@@ -93,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <form action="login.php" method="POST">
                 <input type="hidden" name="next" value="<?= htmlspecialchars($next); ?>">
                 <div class="mb-3">
-                    <label class="form-label small text-muted mb-1">Nomor Handphone</label>
+                    <label class="form-label small text-muted mb-1">Nomor Handphone <span class="text-danger" aria-hidden="true">*</span></label>
                     <div class="input-group">
                         <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-phone"></i></span>
                         <input type="text" class="form-control border-start-0 ps-0" name="no_hp" value="<?= htmlspecialchars($no_hp); ?>" placeholder="Masukkan Nomor Handphone" required>
@@ -101,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="mb-4">
-                    <label class="form-label small text-muted mb-1">Kata Sandi</label>
+                    <label class="form-label small text-muted mb-1">Kata Sandi <span class="text-danger" aria-hidden="true">*</span></label>
                     <div class="input-group">
                         <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-lock"></i></span>
                         <input type="password" class="form-control border-start-0 ps-0" name="password" placeholder="Masukkan Kata Sandi" required>

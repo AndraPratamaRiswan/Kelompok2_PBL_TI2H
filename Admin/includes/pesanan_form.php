@@ -14,7 +14,7 @@ $barisMenu = !empty($data['baris']) ? $data['baris'] : [['id' => '', 'jumlah' =>
     <form method="post" action="<?= psnE($formAction) ?>" class="order-form">
         <div class="order-form-grid">
             <label>
-                Nomor HP
+                <span>Nomor HP<?php if ($mode !== 'ubah'): ?> <span style="color: #b42318" aria-hidden="true">*</span><?php endif; ?></span>
                 <?php if ($mode === 'ubah'): ?>
                     <input type="tel" name="nomor" value="<?= psnE($data['nomor']) ?>" readonly>
                     <small>Nomor HP terkait akun pembeli, jadi tidak bisa diubah.</small>
@@ -24,13 +24,13 @@ $barisMenu = !empty($data['baris']) ? $data['baris'] : [['id' => '', 'jumlah' =>
                 <?php endif; ?>
             </label>
             <label>
-                Nama Pembeli
+                <span>Nama Pembeli <span style="color: #b42318" aria-hidden="true">*</span></span>
                 <input type="text" name="nama" placeholder="Nama pembeli" maxlength="50" value="<?= psnE($data['nama']) ?>" required>
             </label>
         </div>
 
         <label class="order-note-field">
-            Alamat Pengiriman
+            <span>Alamat Pengiriman <span style="color: #b42318" aria-hidden="true">*</span></span>
             <textarea name="alamat" rows="2" maxlength="255" placeholder="Alamat lengkap pengiriman" required><?= psnE($data['alamat']) ?></textarea>
         </label>
 
@@ -52,7 +52,7 @@ $barisMenu = !empty($data['baris']) ? $data['baris'] : [['id' => '', 'jumlah' =>
 
         <div class="order-form-grid">
             <label>
-                Status Pesanan
+                <span>Status Pesanan <span style="color: #b42318" aria-hidden="true">*</span></span>
                 <select name="status_pesanan" required>
                     <option value="">Pilih status pesanan</option>
                     <?php foreach (psnStatusPesananForm() as $status): ?>
@@ -61,7 +61,7 @@ $barisMenu = !empty($data['baris']) ? $data['baris'] : [['id' => '', 'jumlah' =>
                 </select>
             </label>
             <label>
-                Status Pembayaran
+                <span>Status Pembayaran <span style="color: #b42318" aria-hidden="true">*</span></span>
                 <select name="status_pembayaran" id="status-pembayaran" required>
                     <option value="">Pilih status pembayaran</option>
                     <?php foreach (psnStatusBayarForm() as $status): ?>
@@ -70,11 +70,11 @@ $barisMenu = !empty($data['baris']) ? $data['baris'] : [['id' => '', 'jumlah' =>
                 </select>
             </label>
             <label>
-                Tanggal Kirim
+                <span>Tanggal Kirim <span style="color: #b42318" aria-hidden="true">*</span></span>
                 <input type="date" name="tanggal" min="<?= psnE($tanggalMin) ?>" value="<?= psnE($data['tanggal']) ?>" required>
             </label>
             <label>
-                Jam Kirim
+                <span>Jam Kirim <span style="color: #b42318" aria-hidden="true">*</span></span>
                 <input type="time" name="jam" value="<?= psnE($data['jam']) ?>" required>
                 <small>Pilih jam dari kontrol browser.</small>
             </label>
@@ -84,7 +84,7 @@ $barisMenu = !empty($data['baris']) ? $data['baris'] : [['id' => '', 'jumlah' =>
             </label>
             <!-- dp muncul kalau status bayarnya dp (diatur pesanan.js) -->
             <label id="field-jumlah-dp" hidden>
-                Jumlah DP (Rp)
+                <span>Jumlah DP (Rp) <span style="color: #b42318" aria-hidden="true">*</span></span>
                 <input type="number" name="jumlah_dp" id="jumlah-dp" min="1" step="1" placeholder="Masukkan jumlah DP" value="<?= psnE($data['jumlah_dp']) ?>">
             </label>
         </div>

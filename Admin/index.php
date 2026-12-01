@@ -143,7 +143,7 @@ require __DIR__ . '/includes/header.php';
                             </td>
                             <td><?= psnE($pesanan['tanggal']) ?></td>
                             <td><span class="status-pill <?= psnKelasBayar((string) $pesanan['status_pembayaran']) ?>"><?= psnE($pesanan['status_pembayaran']) ?></span></td>
-                            <td><span class="dash-chip"><?= psnE($pesanan['status_pesanan']) ?></span></td>
+                            <td><span class="status-pill <?= psnKelasStatus((string) $pesanan['status_pesanan']) ?>"><?= psnE($pesanan['status_pesanan']) ?></span></td>
                             <td>
                                 <div class="dash-btn-group">
                                     <a class="dash-btn" href="pesanan_detail.php?id=<?= (int) $pesanan['id'] ?>&amp;asal=dashboard">Info</a>

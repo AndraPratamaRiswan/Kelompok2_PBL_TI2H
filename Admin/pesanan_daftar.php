@@ -93,46 +93,92 @@ require __DIR__ . '/includes/header.php';
 <?php if ($pesan): ?>
     <div class="form-message form-message--<?= psnE($pesan[0]) ?>"><?= psnE($pesan[1]) ?></div>
 <?php endif; ?>
-<?php if ($error !== ''): ?>
-    <?php if ($peringatan !== ''): ?>
+<?php if ($peringatan !== ''): ?>
     <div class="form-message form-message--error"><?= psnE($peringatan) ?></div>
 <?php endif; ?>
+<?php if ($error !== ''): ?>
     <div class="form-message form-message--error"><?= psnE($error) ?></div>
 <?php endif; ?>
 
 <section class="catalog-toolbar" style="grid-template-columns: 1fr;">
-    <form method="get" action="pesanan_daftar.php" class="catalog-search">
-        <input type="search" name="q" value="<?= psnE($q) ?>" placeholder="Cari nama, nomor HP, atau kode pesanan" aria-label="Cari pesanan">
-        
-        <select class="simple-select" name="status" aria-label="Status pesanan" onchange="this.form.submit()">
-            <option value="">Semua status</option>
-            <?php foreach (psnDaftarStatusPesanan() as $opsi): ?>
-                <option value="<?= psnE($opsi) ?>" <?= $status === $opsi ? 'selected' : '' ?>><?= psnE($opsi) ?></option>
-            <?php endforeach; ?>
-        </select>
-        <select class="simple-select" name="bayar" aria-label="Status pembayaran" onchange="this.form.requestSubmit()">
-    <option value="">Semua pembayaran</option>
-    <?php foreach (psnDaftarStatusBayar() as $opsi): ?>
-        <option value="<?= psnE($opsi) ?>" <?= $bayar === $opsi ? 'selected' : '' ?>><?= psnE($opsi) ?></option>
-    <?php endforeach; ?>
-</select>
-        <button class="button button-primary" type="submit">Cari</button>
-    </form>
-    <div class="filter-tanggal">
-            <label class="tgl-field">
-                <span>Dari</span>
-                <input type="date" name="awal" id="awal" value="<?= $awal ? psnE($awal->format('Y-m-d')) : '' ?>"
-                    onchange="this.form.requestSubmit()">
-            </label>
-            <span class="tgl-sep" aria-hidden="true">→</span>
-            <label class="tgl-field">
-                <span>Sampai</span>
-                <input type="date" name="akhir" id="akhir" value="<?= $akhir ? psnE($akhir->format('Y-m-d')) : '' ?>"
-                    <?= $awal ? 'min="' . psnE($awal->format('Y-m-d')) . '"' : '' ?>
-                    onchange="this.form.requestSubmit()">
-            </label>
-        </div>
-</section>
+      <form method="get" action="pesanan_daftar.php" class="catalog-search">
+          <input
+              type="search"
+              name="q"
+              value="<?= psnE($q) ?>"
+              placeholder="Cari nama, nomor HP, atau kode pesanan"
+              aria-label="Cari pesanan"
+          >
+
+          <select
+              class="simple-select"
+              name="status"
+              aria-label="Status pesanan"
+              onchange="this.form.submit()"
+          >
+              <option value="">Semua status</option>
+              <?php foreach (psnDaftarStatusPesanan() as $opsi): ?>
+                  <option
+                      value="<?= psnE($opsi) ?>"
+                      <?= $status === $opsi ? 'selected' : '' ?>
+                  >
+                      <?= psnE($opsi) ?>
+                  </option>
+              <?php endforeach; ?>
+          </select>
+
+          <select
+              class="simple-select"
+              name="bayar"
+              aria-label="Status pembayaran"
+              onchange="this.form.submit()"
+          >
+              <option value="">Semua pembayaran</option>
+              <?php foreach (psnDaftarStatusBayar() as $opsi): ?>
+                  <option
+                      value="<?= psnE($opsi) ?>"
+                      <?= $bayar === $opsi ? 'selected' : '' ?>
+                  >
+                      <?= psnE($opsi) ?>
+                  </option>
+              <?php endforeach; ?>
+          </select>
+
+          <button class="button button-primary" type="submit">Cari</button>
+      </form>
+
+      <form method="get" action="pesanan_daftar.php" class="filter-tanggal">
+          <!-- Pertahankan filter lain saat tanggal berubah -->
+          <input type="hidden" name="q" value="<?= psnE($q) ?>">
+          <input type="hidden" name="status" value="<?= psnE($status) ?>">
+          <input type="hidden" name="bayar" value="<?= psnE($bayar) ?>">
+
+          <label class="tgl-field">
+              <span>Dari</span>
+              <input
+                  type="date"
+                  name="awal"
+                  id="awal"
+                  value="<?= $awal ? psnE($awal->format('Y-m-d')) : '' ?>"
+              >
+          </label>
+
+          <span class="tgl-sep" aria-hidden="true">→</span>
+
+          <label class="tgl-field">
+              <span>Sampai</span>
+              <input
+                  type="date"
+                  name="akhir"
+                  id="akhir"
+                  value="<?= $akhir ? psnE($akhir->format('Y-m-d')) : '' ?>"
+                  <?= $awal ? 'min="' . psnE($awal->format('Y-m-d')) . '"' : '' ?>
+              >
+          </label>
+
+          <button class="button button-primary" type="submit">Terapkan</button>
+      </form>
+  </section>
 
 <section class="dash-card dash-orders">
     <div class="dash-orders__head">
@@ -221,5 +267,6 @@ require __DIR__ . '/includes/header.php';
 <?php endif; ?>
     <?php endif; ?>
 </section>
+
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

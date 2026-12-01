@@ -169,14 +169,14 @@ include 'includes/header.php';
 
                 <img src="<?= pbE(pbGambarMenu($item['gambar_url'] ?? null)) ?>"
                     class="card-img-top gambar-menu rounded-top-4"
-                    style="height: 160px; object-fit: cover;"
+                    style="height: 190px; object-fit: cover;"
                     alt="<?= pbE($item['nama_menu']) ?>">
 
                 <div class="card-body">
-                    <h6 class="card-title fw-bold mb-1">
+                    <h6 class="card-title fw-bold mb-1 text-truncate">
                         <?= pbE($item['nama_menu']) ?>
                     </h6>
-                    <small class="text-muted d-block mb-3">
+                    <small class="text-muted d-block mb-3" style="min-height: 3.9em;">
                         <?= pbE($item['deskripsi']) ?>
                     </small>
 
