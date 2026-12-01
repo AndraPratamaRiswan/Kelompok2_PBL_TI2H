@@ -98,6 +98,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     unset($_SESSION['keranjang'][$id]);
                 }
             }
+
+            if (($_POST['ajax'] ?? '') === '1') {
+
+                $itemsResponse = [];
+                $totalHargaAjax = 0;
+                $totalBoxAjax = 0;
+
+                foreach ($_SESSION['keranjang'] as $itemId => $item) {
+
+                    $subtotal = $item['harga'] * $item['kuantitas'];
+
+                    $totalHargaAjax += $subtotal;
+                    $totalBoxAjax += $item['kuantitas'];
+
+                    $itemsResponse[$itemId] = [
+                        'kuantitas' => (int) $item['kuantitas'],
+                        'subtotal' => pbRupiah($subtotal)
+                    ];
+                }
+
+                if (ob_get_length() !== false) {
+                    ob_clean();
+                }
+
+                // Mengirim respons JSON murni ke JavaScript.
+                header('Content-Type: application/json; charset=utf-8');
+
+                echo json_encode([
+                    'success' => true,
+                    'items' => $itemsResponse,
+                    'total' => pbRupiah($totalHargaAjax),
+                    'totalBox' => $totalBoxAjax
+                ], JSON_UNESCAPED_UNICODE);
+
+                exit;
+            }
+
             header('Location: keranjang.php' . $anchor);
             exit;
         }
@@ -194,7 +231,7 @@ include 'includes/header.php';
 
         <?php foreach ($keranjang as $id => $item) : ?>
             <?php $subtotal = $item['harga'] * $item['kuantitas']; ?>
-            <div class="bg-white rounded-3 p-3 border shadow-sm mb-3">
+            <div class="bg-white rounded-3 p-3 border shadow-sm mb-3" data-cart-item="<?= (int) $id ?>">
                 <div class="row justify-content-center align-items-center">
                     <div class="col-md-2">
                         <img src="<?= pbE(pbGambarMenu($item['gambar'], $item['nama'])) ?>" class="img-fluid rounded" alt="<?= pbE($item['nama']) ?>">
@@ -206,14 +243,14 @@ include 'includes/header.php';
                     <div class="col-md-3">
                         <div class="d-flex justify-content-center">
                             <div class="input-group input-group-sm shadow-sm">
-                                <button class="btn btn-outline-secondary border-secondary-subtle" type="submit" name="aksi" value="minus_<?= (int) $id ?>" formnovalidate>-</button>
-                                <input type="text" class="form-control text-center border-secondary-subtle" value="<?= (int) $item['kuantitas'] ?>" readonly>
-                                <button class="btn btn-outline-secondary border-secondary-subtle" type="submit" name="aksi" value="plus_<?= (int) $id ?>" formnovalidate>+</button>
+                                <button type="button" class="btn btn-outline-secondary border-secondary-subtle" data-cart-action="minus" data-id="<?= (int) $id ?>">-</button>
+                                <input type="text" class="form-control text-center border-secondary-subtle" data-quantity value="<?= (int) $item['kuantitas'] ?>" readonly>
+                                <button type="button" class="btn btn-outline-secondary border-secondary-subtle" data-cart-action="plus" data-id="<?= (int) $id ?>">+</button>
                             </div>
                         </div>
                     </div>
                     <div class="col-md-4 text-end">
-                        <p style="font-size: 16px;" class="fw-semibold"><?= pbRupiah($subtotal) ?></p>
+                        <p style="font-size: 16px;" class="fw-semibold" data-subtotal><?= pbRupiah($subtotal) ?></p>
                         <button type="submit" name="aksi" value="hapus_<?= (int) $id ?>" formnovalidate
                                 class="btn btn-link text-danger text-decoration-none p-0" style="font-size: 14px;">
                             <i class="bi bi-trash-fill"></i> Hapus
@@ -244,10 +281,22 @@ include 'includes/header.php';
         <?php endif; ?>
 
         <div id="ringkasan-item">
-            <?php foreach ($keranjang as $item) : ?>
-                <div class="row mb-2">
-                    <div class="col-8 fw-light" style="font-size: 16px;"><p><?= pbE($item['nama']) ?> (<?= (int) $item['kuantitas'] ?>)</p></div>
-                    <div class="col-4 fw-light text-end" style="font-size:16px;"><p><?= pbRupiah($item['harga'] * $item['kuantitas']) ?></p></div>
+            <?php foreach ($keranjang as $id => $item) : ?>
+                <div class="row mb-2" data-summary-item="<?= (int) $id ?>">
+
+                    <div class="col-8 fw-light" style="font-size: 16px;">
+                        <p>
+                            <?= pbE($item['nama']) ?>
+                            (<span data-summary-quantity><?= (int) $item['kuantitas'] ?></span>)
+                        </p>
+                    </div>
+
+                    <div class="col-4 fw-light text-end" style="font-size:16px;">
+                        <p data-summary-subtotal>
+                            <?= pbRupiah($item['harga'] * $item['kuantitas']) ?>
+                        </p>
+                    </div>
+
                 </div>
             <?php endforeach; ?>
         </div>
@@ -313,5 +362,6 @@ include 'includes/header.php';
 </div>
 
 </div>
+<script src="assets/js/keranjang.js"></script>
 
 <?php include 'includes/footer.php'; ?>

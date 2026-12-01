@@ -46,7 +46,7 @@ $cssTambahan = $cssTambahan ?? [];
     <title>Navbar</title>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg bg-krim py-3   ">
+    <nav class="navbar navbar-expand-lg bg-krim py-3 sticky-top  ">
   <div class="container">
     <a class="navbar-brand" href="#"><img src="assets/img/logo.png" alt="Bootstrap" width="150" height="50"></a>
     
@@ -64,7 +64,7 @@ $cssTambahan = $cssTambahan ?? [];
     <a class="nav-link position-relative <?php echo ($halaman == 'keranjang') ? 'active' : ''; ?>" href="keranjang.php" aria-label="Keranjang">
         <i class="bi bi-cart3" style="-webkit-text-stroke: 1px;"></i>
         <?php if ($jumlahKeranjang > 0) : ?>
-            <span class="badge rounded-pill bg-red position-absolute top-0 start-100 translate-middle" style="font-size: 11px;"><?= (int) $jumlahKeranjang ?></span>
+            <span id="jumlah-keranjang" class="badge rounded-pill bg-red position-absolute top-0 start-100 translate-middle" style="font-size: 11px;"><?= (int) $jumlahKeranjang ?></span>
         <?php endif; ?>
     </a>
 
