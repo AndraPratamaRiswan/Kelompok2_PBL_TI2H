@@ -51,6 +51,23 @@ function psnKelasBayar(string $statusBayar): string
     return '';
 }
 
+function psnKelasStatus(string $status): string
+{
+    if ($status === 'Dikonfirmasi') {
+        return 'status-pill--confirm';
+    }
+    if ($status === 'Diproses') {
+        return 'status-pill--process';
+    }
+    if ($status === 'Dikirim') {
+        return 'status-pill--send';
+    }
+    if ($status === 'Selesai') {
+        return 'status-pill--done';
+    }
+    return '';
+}
+
 function psnTanggalIndo(?string $tanggal): string
 {
     if (!$tanggal) {
@@ -91,7 +108,7 @@ function psnTanggalHari(?string $tanggal, string $mode = 'panjang'): string
 // Satu baris menu (dropdown + jumlah). Markup sama dengan form tambah/edit pesanan
 // yang sudah ada, jadi assets/js/pesanan.js dan CSS lama langsung bisa dipakai.
 // Minimal jumlah box per menu saat admin menambah pesanan baru
-const PSN_MIN_BOX_TAMBAH = 15;
+const PSN_MIN_BOX_TAMBAH = 1;
 
 function psnBarisMenu(array $daftarMenu, $idDipilih = '', $jumlah = 1, int $jumlahMin = 1): string
 {

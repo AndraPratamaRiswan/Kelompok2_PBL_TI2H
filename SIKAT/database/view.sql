@@ -64,3 +64,20 @@ CREATE OR REPLACE VIEW public.v_tampil_menu_catalog AS
      LEFT JOIN public.kategori_menu km ON ((km.id_menu = m.id_menu)))
      LEFT JOIN public.kategori k ON ((k.id_kategori = km.id_kategori)))
   GROUP BY m.id_menu;
+
+  CREATE OR REPLACE VIEW public.v_daftar_pesanan AS
+ SELECT p.id_pesanan,
+    p.nama_pembeli,
+    pb.no_hp,
+    p.tanggal_dipesan,
+    p.tanggal_pengiriman,
+    p.status_pesanan,
+    p.status_pembayaran,
+    p.total_harga,
+    p.created_at,
+    COALESCE(STRING_AGG(m.nama_menu || ' (' || CAST(dp.jumlah AS text) || ' box)', ', ' ORDER BY m.nama_menu), '-') AS ringkasan_menu
+   FROM pesanan p
+     JOIN pembeli pb ON pb.id_pembeli = p.id_pembeli
+     LEFT JOIN detail_pesanan dp ON dp.id_pesanan = p.id_pesanan
+     LEFT JOIN menu m ON m.id_menu = dp.id_menu
+  GROUP BY p.id_pesanan, pb.no_hp;

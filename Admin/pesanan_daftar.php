@@ -12,6 +12,14 @@ if ($bayar !== '' && !in_array($bayar, psnDaftarStatusBayar(), true)) {
 
 $q      = trim($_GET['q'] ?? '');
 $status = trim($_GET['status'] ?? '');
+// filter tanggal (opsional): sama seperti di halaman laporan, tapi boleh kosong
+$awal  = PesananParseTanggal($_GET['awal']  ?? null);
+$akhir = PesananParseTanggal($_GET['akhir'] ?? null);
+$peringatan = '';
+if ($awal && $akhir && $akhir < $awal) {
+    $peringatan = 'Tanggal akhir tidak boleh lebih awal dari tanggal mulai. Filter tanggal diabaikan.';
+    $awal = $akhir = null;
+}
 if ($status !== '' && !in_array($status, psnDaftarStatusPesanan(), true)) {
     $status = '';
 }
@@ -29,7 +37,7 @@ $pesan = $pesanMap[$kodePesan] ?? null;
 $error = '';
 
 try {
-    $daftarPesanan = psnDaftar($pdo, $q, $status, false, $bayar);
+    $daftarPesanan = psnDaftar($pdo, $q, $status, false, $bayar, $awal?->format('Y-m-d'), $akhir?->format('Y-m-d'));
 } catch (PDOException $e) {
     $daftarPesanan = [];
     $error = 'Data pesanan gagal dibaca. Periksa tabel pesanan, pembeli, dan detail_pesanan. Detail: ' . $e->getMessage();
@@ -44,8 +52,15 @@ $offset       = ($halaman - 1) * $perHalaman;
 $daftarTampil = array_slice($daftarPesanan, $offset, $perHalaman);
 
 // alamat tiap halaman, dengan pencarian dan filter status tetap terbawa
-$urlHalaman = function (int $h) use ($q, $status): string {
-    $param = ['q' => $q, 'status' => $status, 'hal' => $h];
+$urlHalaman = function (int $h) use ($q, $status, $bayar, $awal, $akhir): string {
+    $param = [
+        'q'      => $q,
+        'status' => $status,
+        'bayar'  => $bayar,
+        'awal'   => $awal ? $awal->format('Y-m-d') : '',
+        'akhir'  => $akhir ? $akhir->format('Y-m-d') : '',
+        'hal'    => $h,
+    ];
     return 'pesanan_daftar.php?' . http_build_query(array_filter($param, fn($v) => $v !== ''));
 };
 
@@ -79,12 +94,16 @@ require __DIR__ . '/includes/header.php';
     <div class="form-message form-message--<?= psnE($pesan[0]) ?>"><?= psnE($pesan[1]) ?></div>
 <?php endif; ?>
 <?php if ($error !== ''): ?>
+    <?php if ($peringatan !== ''): ?>
+    <div class="form-message form-message--error"><?= psnE($peringatan) ?></div>
+<?php endif; ?>
     <div class="form-message form-message--error"><?= psnE($error) ?></div>
 <?php endif; ?>
 
 <section class="catalog-toolbar" style="grid-template-columns: 1fr;">
     <form method="get" action="pesanan_daftar.php" class="catalog-search">
         <input type="search" name="q" value="<?= psnE($q) ?>" placeholder="Cari nama, nomor HP, atau kode pesanan" aria-label="Cari pesanan">
+        
         <select class="simple-select" name="status" aria-label="Status pesanan" onchange="this.form.submit()">
             <option value="">Semua status</option>
             <?php foreach (psnDaftarStatusPesanan() as $opsi): ?>
@@ -99,6 +118,20 @@ require __DIR__ . '/includes/header.php';
 </select>
         <button class="button button-primary" type="submit">Cari</button>
     </form>
+    <div class="filter-tanggal">
+            <label class="tgl-field">
+                <span>Dari</span>
+                <input type="date" name="awal" id="awal" value="<?= $awal ? psnE($awal->format('Y-m-d')) : '' ?>"
+                    onchange="this.form.requestSubmit()">
+            </label>
+            <span class="tgl-sep" aria-hidden="true">→</span>
+            <label class="tgl-field">
+                <span>Sampai</span>
+                <input type="date" name="akhir" id="akhir" value="<?= $akhir ? psnE($akhir->format('Y-m-d')) : '' ?>"
+                    <?= $awal ? 'min="' . psnE($awal->format('Y-m-d')) . '"' : '' ?>
+                    onchange="this.form.requestSubmit()">
+            </label>
+        </div>
 </section>
 
 <section class="dash-card dash-orders">
@@ -139,7 +172,7 @@ require __DIR__ . '/includes/header.php';
                             <td><?= psnE(psnTanggalHari($pesananRow['tanggal_pengiriman'], 'panjang')) ?></td>
                             <td><?= psnRupiah($pesananRow['total_harga']) ?></td>
                             <td><span class="status-pill <?= psnKelasBayar((string) $pesananRow['status_pembayaran']) ?>"><?= psnE($pesananRow['status_pembayaran']) ?></span></td>
-                            <td><span class="dash-chip"><?= psnE($pesananRow['status_pesanan']) ?></span></td>
+                            <td><span class="status-pill <?=  psnKelasStatus((string) $pesananRow['status_pesanan']) ?>"><?= psnE($pesananRow['status_pesanan']) ?></span></td>
                             <td>
                                 <div class="dash-btn-group">
                                     <a class="dash-btn" href="pesanan_detail.php?id=<?= (int) $pesananRow['id_pesanan'] ?>&amp;asal=daftar">

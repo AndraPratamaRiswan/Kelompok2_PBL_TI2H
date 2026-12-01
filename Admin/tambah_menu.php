@@ -34,8 +34,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pesanError = 'Nama menu wajib diisi.';
     } elseif (!is_numeric($formData['harga_menu']) || (float) $formData['harga_menu'] < 1000) {
         $pesanError = 'Harga menu minimal Rp1.000.';
-    } elseif (!in_array((int) $formData['id_kategori'], array_map('intval', array_column($kategoriList, 'id_kategori')), true)) {
-        $pesanError = 'Pilih kategori menu.';
+    } elseif ( $formData['id_kategori'] !== '' &&
+                !in_array(
+                    (int) $formData['id_kategori'],
+                    array_map('intval', array_column($kategoriList, 'id_kategori')),
+                    true
+                )
+            ) {
+                $pesanError = 'Kategori tidak valid.';
     } elseif (!$adaUpload) {
         $pesanError = 'Gambar menu wajib diupload.';
     } else {
@@ -61,15 +67,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new RuntimeException('Tabel admin masih kosong. Masukkan data admin dulu.');
                 }
 
-                tambahMenu(
-                    $pdo,
-                    (int) $idAdmin,
-                    [(int) $formData['id_kategori']],
-                    $formData['nama_menu'],
-                    (float) $formData['harga_menu'],
-                    $formData['deskripsi'] !== '' ? $formData['deskripsi'] : null,
-                    $gambarSimpan
-                );
+                $kategoriIds = $formData['id_kategori'] !== ''
+                ? [(int) $formData['id_kategori']]
+                : [];
+
+            tambahMenu(
+                $pdo,
+                (int) $idAdmin,
+                $kategoriIds,
+                $formData['nama_menu'],
+                (float) $formData['harga_menu'],
+                $formData['deskripsi'] !== '' ? $formData['deskripsi'] : null,
+                $gambarSimpan
+);
 
                 header('Location: katalog.php?pesan=tambah');
                 exit;
@@ -123,7 +133,7 @@ require __DIR__ . '/includes/header.php';
                 <label>
             Kategori <span class="req">*</span>
             <div class="select-with-action">
-                <select name="id_kategori" id="kategori-select" required>
+                <select name="id_kategori" id="kategori-select">
                     <option value="">Pilih kategori</option>
                     <?php foreach ($kategoriList as $kategori): ?>
                         <option value="<?= (int) $kategori['id_kategori'] ?>" <?= (string) $formData['id_kategori'] === (string) $kategori['id_kategori'] ? 'selected' : '' ?>>
@@ -131,6 +141,7 @@ require __DIR__ . '/includes/header.php';
                         </option>
                     <?php endforeach; ?>
                 </select>
+                <button id="btn-hapus-kategori" hidden>x</button>
                 <button type="button" class="button button-neutral" id="btn-buka-kategori">+ Kategori</button>
             </div>
         </label>
@@ -266,6 +277,43 @@ require __DIR__ . '/includes/header.php';
         }
         preview.src = URL.createObjectURL(file);
         preview.style.display = 'block';
+    });
+})();
+</script>
+<script>
+// tombol ✕: hapus permanen kategori yang sedang dipilih di dropdown
+(function () {
+    var select = document.getElementById('kategori-select');
+    var btn    = document.getElementById('btn-hapus-kategori');
+    if (!select || !btn) return;
+
+    function atur() { btn.hidden = (select.value === ''); }   // tombol hanya muncul kalau ada kategori terpilih
+    select.addEventListener('change', atur);
+    atur();
+
+    btn.addEventListener('click', function () {
+        var id = select.value;
+        if (id === '') return;
+        var nama = select.options[select.selectedIndex].text;
+        if (!confirm('Hapus kategori "' + nama + '" secara permanen?\n\n' +
+                     'Menu yang memakai kategori ini tidak ikut terhapus, tapi menjadi tanpa kategori. ' +
+                     'Tindakan ini tidak bisa dibatalkan.')) return;
+
+        var data = new FormData();
+        data.append('id_kategori', id);
+        btn.disabled = true;
+
+        fetch('kategori_hapus.php', { method: 'POST', body: data })
+            .then(function (res) { return res.json().catch(function () { return null; }); })
+            .then(function (hasil) {
+                if (!hasil) { alert('Gagal menghapus. Muat ulang halaman dan login kembali.'); return; }
+                if (!hasil.ok) { alert(hasil.error || 'Kategori belum berhasil dihapus.'); return; }
+                select.remove(select.selectedIndex);
+                select.value = '';   // kembali ke "Tanpa kategori"
+                atur();
+            })
+            .catch(function () { alert('Koneksi bermasalah. Coba lagi.'); })
+            .then(function () { btn.disabled = false; });
     });
 })();
 </script>

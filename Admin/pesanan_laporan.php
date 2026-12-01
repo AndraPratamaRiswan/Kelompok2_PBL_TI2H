@@ -305,8 +305,8 @@ document.getElementById('awal').addEventListener('change', function () {
 <!-- lembar laporan: inilah yang tercetak -->
 <article class="lap-kertas">
     <header class="lap-kop">
-        <h2>SIKAT - Catering Nasi Kotak Malang by Tya</h2>
-        <p>Jl. Raya Malang No. 123 | WA: 0812-3768-xxxx</p>
+        <h2>Catering Nasi Kotak Malang by Tya</h2>
+        <p>Jalan Bandara Juanda III cc 23, Malang 65139 | WA: 0896-3917-8884</p>
     </header>
 
     <div class="lap-judul">

@@ -1,48 +1,63 @@
 <?php
-function psnDaftar(PDO $pdo, string $q = '', string $status = '', bool $belumSelesai = false, string $bayar = ''): array
+function psnDaftar(PDO $pdo, string $q = '', string $status = '', bool $belumSelesai = false, string $bayar = '', ?string $awal = null, ?string $akhir = null): array
 {
-    $sql = "SELECT p.id_pesanan, p.nama_pembeli, pb.no_hp,
-                   p.tanggal_dipesan, p.tanggal_pengiriman,
-                   p.status_pesanan, p.status_pembayaran, p.total_harga,
-                   COALESCE(
-                       STRING_AGG(m.nama_menu || ' (' || CAST(dp.jumlah AS text) || ' box)', ', ' ORDER BY m.nama_menu),
-                       '-'
-                   ) AS ringkasan_menu
-            FROM pesanan p
-            JOIN pembeli pb ON pb.id_pembeli = p.id_pembeli
-            LEFT JOIN detail_pesanan dp ON dp.id_pesanan = p.id_pesanan
-            LEFT JOIN menu m ON m.id_menu = dp.id_menu
+    $sql = "SELECT id_pesanan, nama_pembeli, no_hp,
+                   tanggal_dipesan, tanggal_pengiriman,
+                   status_pesanan, status_pembayaran, total_harga, ringkasan_menu
+            FROM v_daftar_pesanan
             WHERE 1 = 1";
     $params = [];
 
     if ($q !== '') {
         // nama parameter dibuat beda-beda karena PDO native prepare tidak boleh memakai nama yang sama dua kali
-        $sql .= " AND (p.nama_pembeli ILIKE :q1
-                    OR pb.no_hp ILIKE :q2
-                    OR ('SKKT-' || LPAD(CAST(p.id_pesanan AS text), 3, '0')) ILIKE :q3)";
+        $sql .= " AND (nama_pembeli ILIKE :q1
+                    OR no_hp ILIKE :q2
+                    OR ('SKKT-' || LPAD(CAST(id_pesanan AS text), GREATEST(3, LENGTH(CAST(id_pesanan AS text))), '0')) ILIKE :q3)";
         $params[':q1'] = '%' . $q . '%';
         $params[':q2'] = '%' . $q . '%';
         $params[':q3'] = '%' . $q . '%';
     }
 
     if ($status !== '') {
-        $sql .= " AND p.status_pesanan = :status";
+        $sql .= " AND status_pesanan = :status";
         $params[':status'] = $status;
     }
 
     if ($bayar !== '') {
-        $sql .= " AND p.status_pembayaran = :bayar";
+        $sql .= " AND status_pembayaran = :bayar";
         $params[':bayar'] = $bayar;
     }
 
     if ($belumSelesai) {
-        $sql .= " AND p.status_pesanan <> 'Selesai'";
+        $sql .= " AND status_pesanan <> 'Selesai'";
     }
 
-    $sql .= " GROUP BY p.id_pesanan, pb.no_hp
-              ORDER BY p.created_at DESC, p.id_pesanan DESC";
+    // filter tanggal dipesan (opsional, boleh hanya salah satu ujung)
+    if ($awal !== null && $awal !== '') {
+        $sql .= " AND tanggal_dipesan >= CAST(:awal AS date)";
+        $params[':awal'] = $awal;
+    }
+    if ($akhir !== null && $akhir !== '') {
+        $sql .= " AND tanggal_dipesan <= CAST(:akhir AS date)";
+        $params[':akhir'] = $akhir;
+    }
+
+    $sql .= " ORDER BY created_at DESC, id_pesanan DESC";
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function PesananParseTanggal(?string $nilai): ?DateTimeImmutable
+{
+    if ($nilai === null || $nilai === '') {
+        return null;
+    }
+    $t = DateTimeImmutable::createFromFormat('!Y-m-d', $nilai);
+    // PHP bisa "membetulkan" 2026-02-31 jadi 3 Maret, jadi cek balik formatnya sama
+    if (!$t || $t->format('Y-m-d') !== $nilai) {
+        return null;
+    }
+    return $t;
 }
