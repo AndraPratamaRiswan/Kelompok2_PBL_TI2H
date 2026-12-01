@@ -85,15 +85,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $anchor = '#keranjang';
 
     try {
-        if (preg_match('/^(plus|minus|hapus)_(\d+)$/', $aksi, $cocok)) {
+        if (preg_match('/^(plus|minus|hapus|set)_(\d+)$/', $aksi, $cocok)) {
             $jenis = $cocok[1];
             $id    = (int) $cocok[2];
 
             if (isset($_SESSION['keranjang'][$id])) {
                 if ($jenis === 'plus') {
-                    $_SESSION['keranjang'][$id]['kuantitas'] = min(10000, $_SESSION['keranjang'][$id]['kuantitas'] + 1);
+                    $_SESSION['keranjang'][$id]['kuantitas'] = min(2000, $_SESSION['keranjang'][$id]['kuantitas'] + 1);
                 } elseif ($jenis === 'minus') {
                     $_SESSION['keranjang'][$id]['kuantitas'] = max(PB_MIN_BOX, $_SESSION['keranjang'][$id]['kuantitas'] - 1);
+                } elseif ($jenis === 'set') {
+                    $jumlah = isset($_POST['qty']) ? (int) $_POST['qty'] : PB_MIN_BOX;
+                    $_SESSION['keranjang'][$id]['kuantitas'] = max(PB_MIN_BOX, min(2000, $jumlah));
                 } else { // hapus
                     unset($_SESSION['keranjang'][$id]);
                 }
@@ -244,7 +247,7 @@ include 'includes/header.php';
                         <div class="d-flex justify-content-center">
                             <div class="input-group input-group-sm shadow-sm">
                                 <button type="button" class="btn btn-outline-secondary border-secondary-subtle" data-cart-action="minus" data-id="<?= (int) $id ?>">-</button>
-                                <input type="text" class="form-control text-center border-secondary-subtle" data-quantity value="<?= (int) $item['kuantitas'] ?>" readonly>
+                                <input type="text" inputmode="numeric" class="form-control text-center border-secondary-subtle" data-quantity data-id="<?= (int) $id ?>" value="<?= (int) $item['kuantitas'] ?>">
                                 <button type="button" class="btn btn-outline-secondary border-secondary-subtle" data-cart-action="plus" data-id="<?= (int) $id ?>">+</button>
                             </div>
                         </div>

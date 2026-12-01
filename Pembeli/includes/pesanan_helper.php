@@ -149,8 +149,8 @@ function pbValidasiPesanan(array $in, array $menuMap, string $tanggalMin, ?strin
             $errors[] = 'Ada menu yang sudah tidak tersedia. Periksa kembali pesananmu.';
             continue;
         }
-        if ($qty === false || $qty < 1 || $qty > 10000) {
-            $errors[] = 'Jumlah box harus berupa angka 1 sampai 10.000.';
+        if ($qty === false || $qty < 1 || $qty > 2000) {
+            $errors[] = 'Jumlah box harus berupa angka 1 sampai 2000.';
             continue;
         }
         $gabung[$id] = ($gabung[$id] ?? 0) + $qty;
@@ -210,7 +210,8 @@ function pbTambahKeKeranjang(PDO $pdo, int $idMenu, int $jumlah): array
         $_SESSION['keranjang'] = [];
     }
 
-    $jumlah = min($jumlah, 1000);
+    // Batasi nilai per menu agar tetap masuk akal, tanpa batas kecil yang menghambat input manual.
+    $jumlah = min($jumlah, 2000);
 
     $menu = pbMenuByIds($pdo, [$idMenu])[$idMenu] ?? null;
     if (!$menu || !filter_var($menu['is_tersedia'], FILTER_VALIDATE_BOOLEAN)) {
@@ -228,7 +229,7 @@ function pbTambahKeKeranjang(PDO $pdo, int $idMenu, int $jumlah): array
         'harga'     => (float) $menu['harga_menu'],
         'deskripsi' => (string) ($menu['deskripsi'] ?? ''),
         'gambar'    => (string) ($menu['gambar_url'] ?? ''),
-        'kuantitas' => min(10000, $sudahAda + $jumlah),
+        'kuantitas' => min(2000, $sudahAda + $jumlah),
     ];
     return ['success', $jumlah . ' × ' . $menu['nama_menu'] . ' masuk keranjang.'];
 }
