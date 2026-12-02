@@ -93,3 +93,24 @@ function tambahPesananAdmin(
     ]);
 }
 
+// Satu pesanan dari keranjang yang masih menunggu konfirmasi. false kalau tidak ada / sudah diproses.
+function psnKeranjangAmbil(PDO $pdo, int $idPesanan)
+{
+    $stmt = $pdo->prepare(
+        "SELECT p.id_pesanan, p.nama_pembeli, pb.no_hp, p.alamat_pengiriman,
+                p.tanggal_dipesan, p.tanggal_pengiriman, p.jam_pengiriman, p.catatan
+         FROM pesanan p
+         JOIN pembeli pb ON pb.id_pembeli = p.id_pembeli
+         WHERE p.id_pesanan = :id AND p.status_pesanan = 'Belum Dikonfirmasi'"
+    );
+    $stmt->execute([':id' => $idPesanan]);
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
+function psnKeranjangItems(PDO $pdo, int $idPesanan): array
+{
+    $stmt = $pdo->prepare('SELECT id_menu, jumlah FROM detail_pesanan WHERE id_pesanan = :id ORDER BY id_menu');
+    $stmt->execute([':id' => $idPesanan]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+

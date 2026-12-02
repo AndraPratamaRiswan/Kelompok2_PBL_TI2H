@@ -111,6 +111,7 @@ button { cursor: pointer; }
 .button-neutral { min-width: 64px; }
 .button-delete { background: #f0d6d5; color: #823b39; }
 .button-delete:hover { background: #e7c3c1; }
+.button[hidden] { display: none; }
 
 /* empat kartu ringkasan dashboard. */
 .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 14px; }
@@ -213,12 +214,21 @@ a.dash-page:hover { background: #eef3f7; }
 .order-info span, .order-info small { overflow-wrap: anywhere; font-size: 11px; }
 .order-info small { color: var(--muted); }
 .status-pill { padding: 6px; border: 1px solid transparent; border-radius: 7px; text-align: center; }
+<<<<<<< Updated upstream
 .status-pill--paid { border-color: #7da284; background: #a4f079; }
 .status-pill--dp { border-color: #b9b22a; background: #fffc68; }
 .status-pill--confirm{border-color: #6ca0e4; background: #DBEAFE;}
 .status-pill--process{border-color: #d8c269; background: #FEF3C7;}
 .status-pill--send{border-color: #9d8ceb; background: #e0d8ff;}
 .status-pill--done{border-color: #65dd9f; background: #D1FAE5;}
+=======
+.status-pill--paid { border-color: #7da284; background: #a6c4a9; }
+.status-pill--dp { border-color: #f0e65c; background: #fff98e; }
+.status-pill--confirm {border-color: #5b4bd1; background-color: #9e94ea;}
+.status-pill--process {border-color: #ffd000; background-color: #fff872;}
+.status-pill--send {border-color: #ed5700; background-color: #fcbf5d;}
+.status-pill--done {border-color: #039a67; background-color: #84f6a8;}
+>>>>>>> Stashed changes
 .order-buttons { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }
 .process-status { font-size: 12px; color: var(--muted); }
 .prototype-note { margin: 10px 0 0; color: #526b81; font-size: 12px; }
@@ -283,6 +293,8 @@ a.dash-page:hover { background: #eef3f7; }
 .button:disabled { opacity: .65; cursor: not-allowed; }
 .catalog-search { display: flex; min-width: 0; gap: 6px; }
 .catalog-search input { width: 100%; }
+.catalog-search .filter-tanggal { flex: none; }
+.catalog-search .filter-tanggal input { width: auto; }
 .menu-category { display: block; margin: 0 0 8px; color: var(--muted); font-size: 12px; }
 .menu-state { display: inline-block; width: fit-content; margin-top: 7px; padding: 3px 7px; border-radius: 5px; font-size: 11px; }
 .menu-state--active { background: #dcefe0; color: #285a35; }
@@ -533,3 +545,15 @@ a.dash-page:hover { background: #eef3f7; }
     .lap-kertas { max-width: none; margin: 0; padding: 0; box-shadow: none; }
     .lap-tabel th, .lap-tabel tfoot td, .lap-grup__judul td, .lap-grup__subtotal td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+.keranjang-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 8px; border-bottom: 1px solid #e8edf2; }
+.keranjang-item:last-child { border-bottom: 0; }
+.keranjang-item.is-aktif { border-radius: 8px; background: #eef7ec; }
+.keranjang-item__info { display: grid; gap: 2px; min-width: 0; }
+.keranjang-item__info span, .keranjang-item__info small { overflow-wrap: anywhere; }
+.keranjang-item__info small { color: var(--muted); }
+.keranjang-item__aksi { display: flex; gap: 6px; }
+.keranjang-item__aksi form { margin: 0; }
+.keranjang-item__aksi .dash-btn { min-width: 38px; justify-content: center; font-size: 15px; }
+.dash-btn--ok { border-color: #a8d7a3; background: #dcf8d5; color: #315b34; }
+.dash-btn--ok:hover { background: #c9efc0; }

@@ -199,3 +199,33 @@ BEGIN
     );
 END;
 $$;
+
+CREATE OR REPLACE PROCEDURE public.sp_tambah_pesanan_pembeli(
+    IN p_id_pembeli         integer,
+    IN p_nama_pembeli       character varying,
+    IN p_id_menu            integer[],
+    IN p_jumlah             integer[],
+    IN p_alamat_pengiriman  character varying,
+    IN p_tanggal_pengiriman date,
+    IN p_jam_pengiriman     time without time zone,
+    IN p_catatan            character varying
+)
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    v_id_admin integer;
+BEGIN
+    PERFORM fn_validasi_aturan_pembeli(p_id_menu, p_jumlah, p_tanggal_pengiriman);
+
+    SELECT min(id_admin) INTO v_id_admin FROM admin;
+    IF v_id_admin IS NULL THEN
+        RAISE EXCEPTION 'Belum ada admin yang terdaftar'
+            USING ERRCODE = '55000';
+    END IF;
+
+    CALL sp_tambah_pesanan(
+        v_id_admin, p_nama_pembeli, p_id_pembeli, p_id_menu, p_jumlah,
+        p_alamat_pengiriman, 'Belum Dikonfirmasi', 'Belum Bayar',
+        p_tanggal_pengiriman, p_jam_pengiriman, p_catatan, 0, 0);
+END;
+$$;

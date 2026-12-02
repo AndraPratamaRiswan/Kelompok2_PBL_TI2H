@@ -179,22 +179,21 @@ CREATE OR REPLACE FUNCTION public.fn_hitung_total(p_id_pesanan integer) RETURNS 
     $$;
 
 -- fn_menu_terlaris
-CREATE OR REPLACE FUNCTION public.fn_menu_terlaris(p_tanggal_awal text, p_tanggal_akhir text) RETURNS SETOF public.v_menu_terlaris
-    LANGUAGE plpgsql
-    AS $$
-    begin
-    return query
-    select
-        v.id_menu,
-        v.nama_menu,
-        null::date,
-        sum(v.total_unit_dipesan)::bigint
-    from v_menu_terlaris v
-    where v.tanggal_dipesan between p_tanggal_awal::date and p_tanggal_akhir::date
-    group by v.id_menu, v.nama_menu
-    order by sum(v.total_unit_dipesan) desc;
-    end;
-    $$;
+CREATE OR REPLACE FUNCTION public.fn_menu_terlaris(p_tanggal_awal text, p_tanggal_akhir text)
+RETURNS TABLE (id_menu integer, nama_menu varchar, total_unit_dipesan bigint)
+LANGUAGE sql
+STABLE
+AS $$
+    SELECT dp.id_menu,
+           m.nama_menu,
+           SUM(dp.jumlah)::bigint
+    FROM detail_pesanan dp
+    JOIN v_pesanan_terkonfirmasi p ON p.id_pesanan = dp.id_pesanan
+    JOIN menu m ON m.id_menu = dp.id_menu
+    WHERE p.tanggal_dipesan BETWEEN p_tanggal_awal::date AND p_tanggal_akhir::date
+    GROUP BY dp.id_menu, m.nama_menu
+    ORDER BY 3 DESC;
+$$;
 
 -- fn_set_updated_at
 CREATE OR REPLACE FUNCTION public.fn_set_updated_at() RETURNS trigger
@@ -216,5 +215,36 @@ BEGIN
     WHERE id_menu = p_id_menu;
 
     RETURN FOUND;
+END;
+$$;
+
+  CREATE OR REPLACE FUNCTION public.fn_validasi_aturan_pembeli(
+    p_id_menu            integer[],
+    p_jumlah             integer[],
+    p_tanggal_pengiriman date
+) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    c_min_box  CONSTANT integer := 15;
+    c_hari_min CONSTANT integer := 3;
+    v_hari_ini date := (now() AT TIME ZONE 'Asia/Jakarta')::date;
+BEGIN
+    IF p_id_menu IS NULL OR cardinality(p_id_menu) = 0
+       OR cardinality(p_id_menu) <> cardinality(p_jumlah) THEN
+        RAISE EXCEPTION 'Daftar menu dan jumlah tidak valid'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM unnest(p_jumlah) AS j WHERE j < c_min_box) THEN
+        RAISE EXCEPTION 'Pemesanan minimal % box per menu', c_min_box
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF p_tanggal_pengiriman < v_hari_ini + c_hari_min THEN
+        RAISE EXCEPTION 'Pemesanan minimal H-%. Tanggal pengiriman paling awal %',
+            c_hari_min, v_hari_ini + c_hari_min
+            USING ERRCODE = '23514';
+    END IF;
 END;
 $$;

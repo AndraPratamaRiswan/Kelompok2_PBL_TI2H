@@ -1,15 +1,29 @@
 <?php
 // CREATE pesanan (tersimpan ke database). Tampilan mengikuti tambah_pesanan.php.
+// Dengan ?dari=ID, pesanan dari keranjang pembeli dipakai sebagai template:
+// Simpan memperbarui baris pesanan itu (bukan membuat pesanan baru).
 require_once __DIR__ . '/includes/koneksi.php';
 require_once __DIR__ . '/includes/pesanan_helper.php';
 require_once __DIR__ . '/includes/queries/pesanan_tambah.php'; // tambahPesanan() yang sudah ada
+require_once __DIR__ . '/includes/queries/pesanan_daftar.php'; // psnDaftar()
+require_once __DIR__ . '/includes/queries/edit_pesanan.php';   // editPesanan()
 
 date_default_timezone_set('Asia/Jakarta');
 $hariIni = date('Y-m-d');
 
-$pesanForm  = '';
-$jumlahMin  = PSN_MIN_BOX_TAMBAH; // minimal 15 box per menu
-$daftarMenu = [];
+$pesanMap = [
+    'ditolak'        => ['success', 'Pesanan dari keranjang sudah dihapus.'],
+    'sudah_diproses' => ['error', 'Pesanan itu sudah diproses atau dihapus (mungkin oleh admin lain).'],
+    'gagal'          => ['error', 'Pesanan gagal dihapus. Coba lagi.'],
+];
+$pesanInfo = $pesanMap[$_GET['pesan'] ?? ''] ?? null;
+
+$pesanForm       = '';
+$jumlahMin       = PSN_MIN_BOX_TAMBAH; // minimal box per menu
+$daftarMenu      = [];
+$daftarKeranjang = [];
+$dari            = null;   // pesanan keranjang yang sedang dijadikan template
+$idDari          = filter_input(INPUT_GET, 'dari', FILTER_VALIDATE_INT);
 $data = [
     'nomor' => '', 'nama' => '', 'alamat' => '',
     'status_pesanan' => '', 'status_pembayaran' => '',
@@ -18,51 +32,99 @@ $data = [
 ];
 
 try {
-    $daftarMenu = psnMenuUntukForm($pdo);
+    $daftarKeranjang = psnDaftar($pdo, '', 'Belum Dikonfirmasi');
+    $idTerpakai = [];
+
+    if ($idDari) {
+        $dari = psnKeranjangAmbil($pdo, $idDari);
+        if (!$dari) {
+            header('Location: pesanan_tambah.php?keranjang=1&pesan=sudah_diproses');
+            exit;
+        }
+        $items = psnKeranjangItems($pdo, $idDari);
+        $idTerpakai = array_map(function ($item) { return (int) $item['id_menu']; }, $items);
+
+        // data keranjang jadi nilai awal form; status, DP, dan ongkir dilengkapi admin
+        $data['nomor']   = (string) $dari['no_hp'];
+        $data['nama']    = (string) $dari['nama_pembeli'];
+        $data['alamat']  = (string) $dari['alamat_pengiriman'];
+        $data['tanggal'] = (string) $dari['tanggal_pengiriman'];
+        $data['jam']     = substr((string) $dari['jam_pengiriman'], 0, 5);
+        $data['catatan'] = (string) ($dari['catatan'] ?? '');
+        foreach ($items as $item) {
+            $data['baris'][] = ['id' => (string) $item['id_menu'], 'jumlah' => (string) $item['jumlah']];
+        }
+    }
+
+    $daftarMenu = psnMenuUntukForm($pdo, $idTerpakai);
 } catch (PDOException $e) {
-    $pesanForm = 'Daftar menu gagal dibaca. Detail: ' . $e->getMessage();
+    $pesanForm = 'Data gagal dibaca. Detail: ' . $e->getMessage();
 }
 
+// batas tanggal kirim: pesanan baru = hari ini; template keranjang = tanggal pesanan dibuat (aturan chk_pesanan_tanggal)
+$tanggalMin = $dari ? (string) $dari['tanggal_dipesan'] : $hariIni;
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pesanForm === '') {
-    $hasil = psnValidasiForm($_POST, $daftarMenu, $hariIni, true, PSN_MIN_BOX_TAMBAH);
+    if ($dari) {
+        $_POST['nomor'] = $data['nomor'];   // nomor HP terkunci ke akun pembeli
+    }
+    $hasil = psnValidasiForm($_POST, $daftarMenu, $tanggalMin, $dari === null, PSN_MIN_BOX_TAMBAH);
     $data = $hasil['data'];
     $pesanForm = $hasil['error'];
 
     if ($pesanForm === '') {
-            // buat akun pembeli (kalau perlu) dan pesanan dalam satu transaksi
-                try {
+        try {
             $idAdmin = adminId(); // admin yang sedang login
-            // pembeli (cari/buat dari no HP) dan pesanan disimpan atomik oleh prosedur database
-            tambahPesananAdmin(
-                $pdo,
-                $idAdmin,
-                $data['nomor'],
-                $data['nama'],
-                $hasil['id_menu'],
-                $hasil['jumlah'],
-                $data['alamat'],
-                $data['status_pesanan'],
-                $data['status_pembayaran'],
-                $data['tanggal'],
-                $data['jam'],
-                $data['catatan'] !== '' ? $data['catatan'] : null,
-                $hasil['dp_num'],
-                $hasil['ongkir_num']
-            );
+            $catatan = $data['catatan'] !== '' ? $data['catatan'] : null;
+
+            if ($dari) {
+                // konfirmasi pesanan keranjang: kunci barisnya, pastikan masih menunggu, lalu perbarui
+                $pdo->beginTransaction();
+                $cek = $pdo->prepare('SELECT status_pesanan FROM pesanan WHERE id_pesanan = :id FOR UPDATE');
+                $cek->execute([':id' => $idDari]);
+                if ($cek->fetchColumn() !== 'Belum Dikonfirmasi') {
+                    $pdo->rollBack();
+                    header('Location: pesanan_tambah.php?keranjang=1&pesan=sudah_diproses');
+                    exit;
+                }
+
+                editPesanan(
+                    $pdo, $idDari, $data['nama'], $hasil['id_menu'], $hasil['jumlah'],
+                    $data['alamat'], $data['status_pesanan'], $data['status_pembayaran'],
+                    $data['tanggal'], $data['jam'], $catatan, $hasil['dp_num'], $hasil['ongkir_num']
+                );
+
+                // pesanan dicatat atas nama admin yang mengonfirmasi
+                $pdo->prepare('UPDATE pesanan SET id_admin = :admin WHERE id_pesanan = :id')
+                    ->execute([':admin' => $idAdmin, ':id' => $idDari]);
+                $pdo->commit();
+            } else {
+                // pesanan baru dari nol: pembeli (cari/buat dari no HP) dan pesanan disimpan atomik oleh prosedur database
+                tambahPesananAdmin(
+                    $pdo, $idAdmin, $data['nomor'], $data['nama'],
+                    $hasil['id_menu'], $hasil['jumlah'], $data['alamat'],
+                    $data['status_pesanan'], $data['status_pembayaran'],
+                    $data['tanggal'], $data['jam'], $catatan,
+                    $hasil['dp_num'], $hasil['ongkir_num']
+                );
+            }
+
             header('Location: pesanan_daftar.php?pesan=ditambah');
             exit;
         } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             $pesanForm = 'Pesanan belum berhasil disimpan. Detail: ' . $e->getMessage();
         }
     }
 }
 
-
-$mode        = 'tambah';
-$formAction  = 'pesanan_tambah.php';
-$tanggalMin  = $hariIni;
-$labelSimpan = 'Simpan Pesanan';
+$mode        = $dari ? 'ubah' : 'tambah';   // 'ubah' hanya mengunci kolom nomor HP di form
+$formAction  = $dari ? 'pesanan_tambah.php?dari=' . (int) $idDari : 'pesanan_tambah.php';
+$labelSimpan = $dari ? 'Simpan & Konfirmasi Pesanan' : 'Simpan Pesanan';
 $urlBatal    = 'pesanan_daftar.php';
+$bukaPanel   = isset($_GET['keranjang']);
 
 $pageTitle = 'Tambah Pesanan';
 $activeNav = 'dashboard';
@@ -72,11 +134,68 @@ require __DIR__ . '/includes/header.php';
 <section class="page-heading">
     <div>
         <h1>Tambah Pesanan</h1>
-        <p class="page-description">Isi data pesanan, lalu simpan ke database.</p>
+        <p class="page-description"><?= $dari ? 'Konfirmasi pesanan dari keranjang: lengkapi data, lalu simpan.' : 'Isi data pesanan, lalu simpan ke database.' ?></p>
     </div>
-    <a class="button button-neutral" href="pesanan_daftar.php" onclick="return confirm('Yakin ingin keluar? Isian pesanan ini tidak akan disimpan.');">Kembali</a>
+    <div class="page-actions">
+        <a class="button button-neutral" href="pesanan_daftar.php" onclick="return confirm('Yakin ingin keluar? Isian pesanan ini tidak akan disimpan.');">Kembali</a>
+        <button class="button button-add-item" type="button" id="btn-keranjang"
+                aria-controls="panel-keranjang" aria-expanded="<?= $bukaPanel ? 'true' : 'false' ?>">
+            Pesanan dari Keranjang (<?= count($daftarKeranjang) ?>)
+        </button>
+    </div>
 </section>
 
-<?php require __DIR__ . '/includes/pesanan_form.php'; ?>
+<?php if ($pesanInfo): ?>
+    <div class="form-message form-message--<?= psnE($pesanInfo[0]) ?>"><?= psnE($pesanInfo[1]) ?></div>
+<?php endif; ?>
 
+<section class="dash-card" id="panel-keranjang" <?= $bukaPanel ? '' : 'hidden' ?> style="margin-bottom: 8px;">
+    <h2>Pesanan dari Keranjang</h2>
+    <p class="dash-sub">Pesanan pembeli yang menunggu konfirmasi. ✓ memakainya sebagai template, ✕ menghapusnya.</p>
+
+    <?php if (empty($daftarKeranjang)): ?>
+        <p class="empty-state">Tidak ada pesanan yang menunggu konfirmasi.</p>
+    <?php endif; ?>
+
+    <?php foreach ($daftarKeranjang as $baris): ?>
+        <?php $kodeK = psnKode((int) $baris['id_pesanan']); ?>
+        <article class="keranjang-item<?= $dari && (int) $dari['id_pesanan'] === (int) $baris['id_pesanan'] ? ' is-aktif' : '' ?>">
+            <div class="keranjang-item__info">
+                <strong><?= psnE($kodeK) ?> · <?= psnE($baris['nama_pembeli']) ?> · <?= psnE($baris['no_hp']) ?></strong>
+                <span><?= psnE($baris['ringkasan_menu']) ?></span>
+                <small>Kirim <?= psnE(psnTanggalHari($baris['tanggal_pengiriman'], 'panjang')) ?> · Total <?= psnRupiah($baris['total_harga']) ?></small>
+            </div>
+            <div class="keranjang-item__aksi">
+                <a class="dash-btn dash-btn--ok" href="pesanan_tambah.php?dari=<?= (int) $baris['id_pesanan'] ?>"
+                   title="Pakai sebagai template" aria-label="Pakai <?= psnE($kodeK) ?> sebagai template">✓</a>
+                <form method="post" action="pesanan_keranjang_tolak.php"
+                      onsubmit="return confirm('Hapus pesanan <?= psnE($kodeK) ?> dari keranjang? Data yang dihapus tidak bisa dikembalikan.');">
+                    <input type="hidden" name="id_pesanan" value="<?= (int) $baris['id_pesanan'] ?>">
+                    <button class="dash-btn dash-btn--hapus" type="submit" title="Hapus pesanan ini" aria-label="Hapus <?= psnE($kodeK) ?>">✕</button>
+                </form>
+            </div>
+        </article>
+    <?php endforeach; ?>
+</section>
+
+<?php if ($dari): ?>
+    <div class="form-message form-message--success">
+        Mengisi dari pesanan <strong><?= psnE(psnKode((int) $idDari)) ?></strong>. Isi bisa diubah bebas. Lengkapi status pesanan, pembayaran, dan ongkir, lalu simpan.
+        <a href="pesanan_tambah.php">Batalkan template</a>
+    </div>
+<?php endif; ?>
+
+<?php require __DIR__ . '/includes/pesanan_form.php'; ?>
+<script>
+// tombol "Pesanan dari Keranjang": buka/tutup panel
+(function () {
+    var tombol = document.getElementById('btn-keranjang');
+    var panel  = document.getElementById('panel-keranjang');
+    if (!tombol || !panel) return;
+    tombol.addEventListener('click', function () {
+        panel.hidden = !panel.hidden;
+        tombol.setAttribute('aria-expanded', String(!panel.hidden));
+    });
+})();
+</script>
 <?php require __DIR__ . '/includes/footer.php'; ?>

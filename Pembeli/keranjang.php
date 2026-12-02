@@ -52,9 +52,10 @@ function krSinkronMenu(PDO $pdo, array $keranjang): array
     return [$keranjang, ''];
 }
 
-function krPesanWhatsapp(array $data, array $keranjang): string
+function krPesanWhatsapp(array $data, array $keranjang, string $kode): string
 {
     $pesan  = "Halo SIKAT Catering, saya ingin memesan:\n\n";
+    $pesan .= "*Kode Pesanan: {$kode}*\n\n";
     $pesan .= "*Data Pemesan:*\n- Nama: {$data['nama']}\n- Waktu Pengiriman: {$data['tanggal']} (Jam {$data['jam']})\n- Alamat: {$data['alamat']}\n";
     if ($data['catatan'] !== '') {
         $pesan .= "- Catatan: {$data['catatan']}\n";
@@ -167,10 +168,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             if ($error === '') {
-                foreach ($_SESSION['keranjang'] as $itemCek) {
-                    if ($itemCek['kuantitas'] < PB_MIN_BOX) {
-                        $error = 'Pemesanan minimal ' . PB_MIN_BOX . ' box per menu. Tambah jumlah "' . $itemCek['nama'] . '" dulu.';
-                        break;
+                [$keranjangBaru, $error] = krSinkronMenu($pdo, $_SESSION['keranjang']);
+                if ($error === '') {
+                    $idMenu = [];
+                    $jumlah = [];
+                    foreach ($keranjangBaru as $idItem => $itemBaru) {
+                        $idMenu[] = (int) $idItem;
+                        $jumlah[] = (int) $itemBaru['kuantitas'];
+                    }
+
+                    try {
+                        // simpan dulu ke database (status Belum Dikonfirmasi); aturan 15 box dan H-3 dijaga ulang oleh database
+                        $stmt = $pdo->prepare(
+                            'CALL sp_tambah_pesanan_pembeli(
+                                :id_pembeli, :nama, CAST(:id_menu AS integer[]), CAST(:jumlah AS integer[]),
+                                :alamat, CAST(:tanggal AS date), CAST(:jam AS time), :catatan)'
+                        );
+                        $stmt->execute([
+                            ':id_pembeli' => (int) $_SESSION['id_pembeli'],
+                            ':nama'       => $data['nama'],
+                            ':id_menu'    => '{' . implode(',', $idMenu) . '}',
+                            ':jumlah'     => '{' . implode(',', $jumlah) . '}',
+                            ':alamat'     => $data['alamat'],
+                            ':tanggal'    => $data['tanggal'],
+                            ':jam'        => $data['jam'],
+                            ':catatan'    => $data['catatan'] !== '' ? $data['catatan'] : null,
+                        ]);
+                        // nomor pesanan yang baru dibuat di koneksi ini
+                        $idPesanan = (int) $pdo->query("SELECT currval(pg_get_serial_sequence('pesanan', 'id_pesanan'))")->fetchColumn();
+                    } catch (PDOException $e) {
+                        error_log('Simpan pesanan gagal: ' . $e->getMessage());
+                        // pesan aturan bisnis dari database (minimal box, H-3) ditampilkan, selain itu pesan umum
+                        $pesanDb = (string) ($e->errorInfo[2] ?? '');
+                        $error = 'Pesanan belum berhasil disimpan. Detail: ' . $e->getMessage();
+                    }
+
+                    if ($error === '') {
+                        $_SESSION['keranjang'] = [];   // dikosongkan, jadi klik ganda tidak membuat pesanan dobel
+                        $kode = 'SKKT-' . str_pad((string) $idPesanan, 3, '0', STR_PAD_LEFT);
+                        $url  = 'https://wa.me/' . $nomorWA . '?text=' . rawurlencode(krPesanWhatsapp($data, $keranjangBaru, $kode));
+                        header('Location: ' . $url);
+                        exit;
                     }
                 }
             }

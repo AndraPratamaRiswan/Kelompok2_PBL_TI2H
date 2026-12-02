@@ -73,7 +73,7 @@ function dashStatistik(PDO $pdo): array
                                     WHEN 'DP' THEN jumlah_dp
                                     ELSE 0
                                 END), 0) AS total_pendapatan
-            FROM pesanan";
+            FROM v_pesanan_terkonfirmasi";
     return $pdo->query($sql)->fetch(PDO::FETCH_ASSOC);
 }
 
@@ -87,7 +87,7 @@ function dashTrenMingguan(PDO $pdo, ?DateTimeInterface $acuan = null): array
 
     $stmt = $pdo->prepare(
         'SELECT tanggal_dipesan, COUNT(*) AS jumlah
-         FROM pesanan
+         FROM v_pesanan_terkonfirmasi
          WHERE tanggal_dipesan BETWEEN CAST(:awal AS date) AND CAST(:akhir AS date)
          GROUP BY tanggal_dipesan'
     );
@@ -118,6 +118,7 @@ function dashMenuTerlaris(PDO $pdo, int $batas = 5): array
     $stmt = $pdo->prepare(
         'SELECT m.nama_menu, SUM(dp.jumlah) AS total_box
          FROM detail_pesanan dp
+         JOIN v_pesanan_terkonfirmasi p ON p.id_pesanan = dp.id_pesanan
          JOIN menu m ON m.id_menu = dp.id_menu
          GROUP BY m.id_menu, m.nama_menu
          ORDER BY total_box DESC, m.nama_menu

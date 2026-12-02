@@ -6,25 +6,27 @@
 -- =====================================================================
 
 -- v_cetak_laporan_admin
-CREATE OR REPLACE VIEW public.v_cetak_laporan_admin AS
+ CREATE OR REPLACE VIEW public.v_cetak_laporan_admin AS
  SELECT p.tanggal_dipesan,
     m.nama_menu,
     dp.jumlah,
     dp.harga_satuan,
     dp.subtotal,
     p.total_harga
-   FROM ((public.pesanan p
-     JOIN public.detail_pesanan dp ON ((p.id_pesanan = dp.id_pesanan)))
-     JOIN public.menu m ON ((dp.id_menu = m.id_menu)));
+   FROM public.pesanan p
+     JOIN public.detail_pesanan dp ON p.id_pesanan = dp.id_pesanan
+     JOIN public.menu m ON dp.id_menu = m.id_menu
+  WHERE p.status_pesanan <> 'Belum Dikonfirmasi';
 
 -- v_menu_terlaris
 CREATE OR REPLACE VIEW public.v_menu_terlaris AS
  SELECT dp.id_menu,
     m.nama_menu,
     sum(dp.jumlah) AS total_unit_dipesan
-   FROM ((public.detail_pesanan dp
-     JOIN public.menu m ON ((dp.id_menu = m.id_menu)))
-     JOIN public.pesanan p ON ((dp.id_pesanan = p.id_pesanan)))
+   FROM public.detail_pesanan dp
+     JOIN public.menu m ON dp.id_menu = m.id_menu
+     JOIN public.pesanan p ON dp.id_pesanan = p.id_pesanan
+  WHERE p.status_pesanan <> 'Belum Dikonfirmasi'
   GROUP BY dp.id_menu, m.nama_menu;
 
 -- v_data_pesanan
@@ -81,3 +83,7 @@ CREATE OR REPLACE VIEW public.v_tampil_menu_catalog AS
      LEFT JOIN detail_pesanan dp ON dp.id_pesanan = p.id_pesanan
      LEFT JOIN menu m ON m.id_menu = dp.id_menu
   GROUP BY p.id_pesanan, pb.no_hp;
+
+  CREATE OR REPLACE VIEW public.v_pesanan_terkonfirmasi AS
+ SELECT * FROM public.pesanan
+ WHERE status_pesanan <> 'Belum Dikonfirmasi';
