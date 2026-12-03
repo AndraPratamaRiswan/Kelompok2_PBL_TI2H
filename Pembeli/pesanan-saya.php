@@ -80,7 +80,6 @@ include 'includes/header.php';
             $statusNow   = (string) $pesanan['status_pesanan'];
             $posisi      = array_search($statusNow, $langkahStatus, true); // false = belum dikonfirmasi
             $posisi      = $posisi === false ? -1 : (int) $posisi;
-            $bisaDiubah  = pbBisaDiubah($pesanan);
             $ongkir      = (float) $pesanan['biaya_ongkir'];
             $dp          = (float) $pesanan['jumlah_dp'];
             $total       = (float) $pesanan['total_harga'];
@@ -149,33 +148,18 @@ include 'includes/header.php';
                         <div class="col-6 text-start fw-bold font-18">TOTAL</div>
                         <div class="col-6 text-end fw-bold font-18"><?= pbRupiah($total) ?></div>
                     </div>
-                    <div class="row">
-                        <div class="col-6 text-start font-18">Pembayaran</div>
-                        <div class="col-6 text-end font-18">
-                            <?= pbE($pesanan['status_pembayaran']) ?><?= $pesanan['status_pembayaran'] === 'DP' ? ' (' . pbRupiah($dp) . ')' : '' ?>
+                    <?php if ($pesanan['status_pembayaran'] !== 'Belum Bayar') : ?>
+                        <div class="row">
+                            <div class="col-6 text-start font-18">Pembayaran</div>
+                            <div class="col-6 text-end font-18">
+                                <?= pbE($pesanan['status_pembayaran']) ?><?= $pesanan['status_pembayaran'] === 'DP' ? ' (' . pbRupiah($dp) . ')' : '' ?>
+                            </div>
                         </div>
-                    </div>
+                    <?php endif; ?>
 
                     <div class="d-grid gap-2 mt-4 tidak-dicetak">
                         <button class="btn bg-red text-white font-18 fw-bold btn-cetak-nota" type="button">Cetak Nota</button>
-
-                        <?php if ($bisaDiubah) : ?>
-                            <div class="row g-2">
-                                <div class="col-6">
-                                    <a class="btn btn-outline-secondary text-dark w-100 font-18" href="pesanan-ubah.php?id=<?= $id ?>">Ubah Pesanan</a>
-                                </div>
-                                <div class="col-6">
-                                    <form method="post" action="pesanan-saya.php"
-                                          onsubmit="return confirm('Batalkan pesanan <?= pbE(pbKode($id)) ?>? Pesanan yang dibatalkan tidak bisa dikembalikan.');">
-                                        <input type="hidden" name="aksi" value="hapus">
-                                        <input type="hidden" name="id_pesanan" value="<?= $id ?>">
-                                        <button class="btn btn-outline-danger w-100 font-18" type="submit">Batalkan Pesanan</button>
-                                    </form>
-                                </div>
-                            </div>
-                        <?php else : ?>
-                            <small class="text-muted text-center">Pesanan yang sudah dikonfirmasi tidak bisa diubah atau dibatalkan dari sini. Hubungi admin bila perlu perubahan.</small>
-                        <?php endif; ?>
+                        <small class="text-muted text-center">Pesanan yang sudah dikonfirmasi tidak bisa diubah atau dibatalkan dari sini. Hubungi admin bila perlu perubahan.</small>
                     </div>
                 </div>
             </div>

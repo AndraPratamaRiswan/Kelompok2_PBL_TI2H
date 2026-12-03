@@ -133,7 +133,7 @@ function pbDaftarPesanan(PDO $pdo, int $idPembeli): array
         'SELECT id_pesanan, nama_pembeli, alamat_pengiriman, tanggal_dipesan, tanggal_pengiriman,
                 jam_pengiriman, catatan, status_pesanan, status_pembayaran,
                 total_harga, biaya_ongkir, jumlah_dp, created_at
-         FROM pesanan
+         FROM v_pesanan_terkonfirmasi
          WHERE id_pembeli = :id
          ORDER BY created_at DESC, id_pesanan DESC'
     );
