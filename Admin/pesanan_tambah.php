@@ -151,7 +151,7 @@ require __DIR__ . '/includes/header.php';
 
 <section class="dash-card" id="panel-keranjang" <?= $bukaPanel ? '' : 'hidden' ?> style="margin-bottom: 8px;">
     <h2>Pesanan Menunggu Konfirmasi</h2>
-    <p class="dash-sub">Pesanan dari pembeli yang belum dikonfirmasi. <strong>Proses</strong> untuk memeriksa dan mengonfirmasi, <strong>Tolak</strong> untuk menghapusnya secara permanen. Cocokkan dengan chat WhatsApp sebelum memproses.</p>
+    <br>
 
     <?php if (empty($daftarKeranjang)): ?>
         <p class="empty-state">Tidak ada pesanan yang menunggu konfirmasi.</p>

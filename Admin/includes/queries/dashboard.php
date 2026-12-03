@@ -10,6 +10,7 @@ function dashPesananBelumSelesai(PDO $pdo): array
                    STRING_AGG(nama_menu || ' (' || CAST(jumlah AS text) || ' box)', ', ' ORDER BY nama_menu) AS ringkasan_menu
             FROM v_data_pesanan
             WHERE status_pesanan <> 'Selesai'
+            AND status_pesanan <> 'Belum Dikonfirmasi'
             GROUP BY id_pesanan, nama_pembeli, no_hp,
                      tanggal_pengiriman, jam_pengiriman,
                      status_pesanan, status_pembayaran

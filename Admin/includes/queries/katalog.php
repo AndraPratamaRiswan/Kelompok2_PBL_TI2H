@@ -36,52 +36,17 @@ function ambilKategori(PDO $pdo): array
     return $pdo->query('SELECT id_kategori, nama_kategori FROM kategori ORDER BY nama_kategori')->fetchAll();
 }
 
-function daftarGambarMenu(): array
-{
-    return [
-        'nasikuning.jpg'  => 'Nasi Kuning (nasikuning.jpg)',
-        'ayamgeprek.jpg'  => 'Nasi Ayam Geprek (ayamgeprek.jpg)',
-        'nasirendang.jpg'=> 'Nasi Rendang (nasirendang.jpg)',
-        'ayambakar.jpg'   => 'Nasi Ayam Bakar (ayambakar.jpg)',
-        'nasitumpeng.jpg' => 'Nasi Tumpeng (nasitumpeng.jpg)',
-        'ayamgoreng.jpg'  => 'Nasi Ayam Goreng (ayamgoreng.jpg)',
-        'gulekambing.jpg' => 'Gule Kambing (gulekambing.jpg)',
-        'nasiuduk.jpg'    => 'Nasi Uduk (nasiuduk.jpg)',
-    ];
-}
+require_once __DIR__ . '/../gambar_upload.php';
 
-function gambarMenuLokal(?string $gambarUrl, string $namaMenu = ''): string
+function gambarMenuLokal(?string $gambarUrl): string
 {
-    // gambar hasil upload (kalau filenya hilang dari folder, jatuh ke gambar bawaan di bawah)
-    require_once __DIR__ . '/../gambar_upload.php';
     $upload = namaFileGambarUpload($gambarUrl);
     if ($upload !== null && is_file(gambarUploadDirFisik() . '/' . $upload)) {
         return '../Admin/assets/img/' . GAMBAR_UPLOAD_FOLDER . '/' . $upload;
     }
 
-    $daftar = daftarGambarMenu();
-    $namaFile = $gambarUrl ? basename(parse_url($gambarUrl, PHP_URL_PATH) ?: $gambarUrl) : '';
-
-    if (isset($daftar[$namaFile])) {
-        return '../Admin/assets/img/' . $namaFile;
-    }
-
-    $nama = strtolower($namaMenu);
-    $petaNama = [
-        'geprek' => 'ayamgeprek.jpg',
-        'rendang' => 'nasirendang.jpg',
-        'bakar' => 'ayambakar.jpg',
-        'tumpeng' => 'nasitumpeng.jpg',
-        'goreng' => 'ayamgoreng.jpg',
-        'gule' => 'gulekambing.jpg',
-        'uduk' => 'nasiuduk.jpg',
-    ];
-    foreach ($petaNama as $kata => $file) {
-        if (strpos($nama, $kata) !== false) {
-            return '../Admin/assets/img/' . $file;
-        }
-    }
-    return '../Admin/assets/img/nasikuning.jpg';
+    // file hilang / belum ada: tampilkan placeholder netral
+    return '../Admin/assets/img/placeholder.jpg';
 }
 
 function mnuUbahStatus(PDO $pdo, int $idMenu, bool $tersedia): bool

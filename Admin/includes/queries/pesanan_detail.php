@@ -13,11 +13,10 @@ function psnAmbil(PDO $pdo, int $idPesanan): array|false
 
 function psnItems(PDO $pdo, int $idPesanan): array
 {
-    $sql = "SELECT dp.id_menu, m.nama_menu, dp.jumlah, dp.harga_satuan, dp.subtotal
-            FROM detail_pesanan dp
-            JOIN menu m ON m.id_menu = dp.id_menu
-            WHERE dp.id_pesanan = :id
-            ORDER BY m.nama_menu";
+    $sql = "SELECT nama_menu, jumlah, harga_satuan, subtotal
+            FROM v_data_pesanan
+            WHERE id_pesanan = :id
+            ORDER BY nama_menu";
     $stmt = $pdo->prepare($sql);
     $stmt->execute([':id' => $idPesanan]);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);

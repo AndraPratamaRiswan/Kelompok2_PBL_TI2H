@@ -18,15 +18,13 @@ function lapTransaksi(PDO $pdo, DateTimeImmutable $awal, DateTimeImmutable $akhi
 {
     $batas = $akhir->modify('+1 day');   // tanggal akhir ikut tercakup
 
-    $sql = "SELECT p.id_pesanan, p.tanggal_dipesan, m.nama_menu,
-                   dp.jumlah, dp.harga_satuan, dp.subtotal
-            FROM pesanan p
-            JOIN detail_pesanan dp ON dp.id_pesanan = p.id_pesanan
-            JOIN menu m ON m.id_menu = dp.id_menu
-            WHERE p.status_pesanan = 'Selesai'
-              AND p.tanggal_dipesan >= CAST(:awal AS date)
-              AND p.tanggal_dipesan <  CAST(:batas AS date)
-            ORDER BY p.tanggal_dipesan, p.id_pesanan, m.nama_menu";
+    $sql = "SELECT id_pesanan, tanggal_dipesan, nama_menu,
+                   jumlah, harga_satuan, subtotal
+            FROM v_data_pesanan
+            WHERE status_pesanan = 'Selesai'
+              AND tanggal_dipesan >= CAST(:awal AS date)
+              AND tanggal_dipesan <  CAST(:batas AS date)
+            ORDER BY tanggal_dipesan, id_pesanan, nama_menu";
     $stmt = $pdo->prepare($sql);
     $stmt->execute([
         ':awal'  => $awal->format('Y-m-d'),
