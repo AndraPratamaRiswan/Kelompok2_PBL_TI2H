@@ -14,6 +14,31 @@
     color: #8B1A1A !important;
 }
 
+/* Cek Pesanan Pembeli */
+.halaman-pesanan .toggle-rincian[aria-expanded="true"] .bi {
+    transform: rotate(180deg);
+}
+
+.halaman-pesanan .langkah-pesanan li:not(:last-child)::after {
+    content: "";
+    flex: 1 0 .35rem;
+    border-top: 1px solid #aaa;
+}
+
+.halaman-pesanan .langkah-pesanan [aria-current="step"] {
+    color: #4a7c3a;
+}
+
+@media print {
+    body:has(.halaman-pesanan) :is(.navbar, footer),
+    .halaman-pesanan :is(.tidak-dicetak, .kartu-pesanan:not(.sedang-dicetak)) {
+        display: none !important;
+    }
+    .halaman-pesanan .kartu-pesanan .collapse {
+        display: block !important;
+    }
+}
+
 .teks-jumbotron-judul {
     color:white;
     font-size: 18px;

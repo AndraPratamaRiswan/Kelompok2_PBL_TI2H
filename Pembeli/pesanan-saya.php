@@ -42,15 +42,7 @@ $langkahStatus = ['Dikonfirmasi', 'Diproses', 'Dikirim', 'Selesai'];
 include 'includes/header.php';
 ?>
 
-<style>
-    @media print {
-        .navbar, footer, .tidak-dicetak { display: none !important; }
-        .kartu-pesanan:not(.sedang-dicetak) { display: none !important; }
-        .kartu-pesanan .collapse { display: block !important; }
-    }
-</style>
-
-<div class="container mt-5 mb-5">
+<div class="container mt-5 mb-5 halaman-pesanan">
     <div class="col-md-8 mx-auto">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 tidak-dicetak">
             <div>
@@ -85,80 +77,79 @@ include 'includes/header.php';
             $total       = (float) $pesanan['total_harga'];
             $idCollapse  = 'rincian-' . $id;
             ?>
-            <div class="card p-4 mb-4 kartu-pesanan" id="pesanan-<?= $id ?>">
-                <div class="row align-items-center">
-                    <div class="col-6 text-start">
-                        <h5 class="fw-bold font-24 mb-1"><?= pbE(pbKode($id)) ?></h5>
-                        <p class="font-18 mb-0">Dikirim: <?= pbE(pbTanggalIndo($pesanan['tanggal_pengiriman'])) ?></p>
+            <div class="card bg-white text-black border-0 rounded-4 shadow-sm p-3 p-sm-4 mb-3 kartu-pesanan" id="pesanan-<?= $id ?>">
+                <div class="row g-2 align-items-start">
+                    <div class="col-6">
+                        <h5 class="fw-bold font-24 mb-1"><i class="bi bi-cart3 me-1" aria-hidden="true"></i><?= pbE(pbKode($id)) ?></h5>
+                        <p class="font-18 mb-0">Dikirim <?= pbE(pbTanggalIndo($pesanan['tanggal_pengiriman'])) ?></p>
                     </div>
-                    <div class="col-6 text-end">
-                        <span class="badge bg-red rounded-pill px-3 py-2 mb-2 d-inline-block font-18 fw-normal">
-                            <?= pbE($statusNow) ?>
-                        </span>
-                        <br><br>
-                        <button type="button" class="btn bg-red text-white rounded-pill font-18 fw-normal tidak-dicetak"
+                    <div class="col-6 d-flex flex-wrap justify-content-end gap-1">
+                        <?php if (in_array($pesanan['status_pembayaran'], ['DP', 'Lunas'], true)) : ?>
+                            <span class="badge border border-dark rounded-pill text-black fw-normal"><?= pbE($pesanan['status_pembayaran']) ?></span>
+                        <?php endif; ?>
+                        <span class="badge border border-dark rounded-pill text-black fw-normal"><?= pbE($statusNow) ?></span>
+                    </div>
+                </div>
+                <div class="row g-2 align-items-center mt-3">
+                    <div class="col-6 font-18">
+                        <div>Total Belanja</div>
+                        <strong><?= pbRupiah($total) ?></strong>
+                    </div>
+                    <div class="col-6 text-end tidak-dicetak">
+                        <button type="button" class="btn bg-red text-white font-18 toggle-rincian"
                                 data-bs-toggle="collapse" data-bs-target="#<?= $idCollapse ?>"
-                                style="--bs-btn-padding-y: .120rem; --bs-btn-padding-x: 2.3rem; --bs-btn-font-size: .75rem;">
-                            Rincian
+                                aria-expanded="false" aria-controls="<?= $idCollapse ?>">
+                            <i class="bi bi-chevron-down d-inline-block me-1" aria-hidden="true"></i>Lihat Semua
                         </button>
                     </div>
                 </div>
 
-                <div id="<?= $idCollapse ?>" class="collapse mt-4 pt-4 pb-4 border-top">
-                    <div class="position-relative mt-2 mb-5">
-                        <div style="position: absolute; top: 35px; left: 12%; right: 12%; height: 3px; background-color: #000; z-index: 1;"></div>
-                        <div class="row text-center position-relative" style="z-index: 2;">
-                            <?php foreach ($langkahStatus as $i => $langkah) : ?>
-                                <?php $tercapai = $i <= $posisi; ?>
-                                <div class="col-3">
-                                    <p class="mb-2 fw-bold font-18 <?= $tercapai ? 'text-success' : '' ?>"><?= pbE($langkah) ?></p>
-                                    <div class="rounded-circle <?= $tercapai ? 'bg-success' : 'bg-dark' ?> mx-auto" style="width: 24px; height: 24px;"></div>
-                                    <p class="mt-2 text-muted font-18">&nbsp;</p>
+                <div id="<?= $idCollapse ?>" class="collapse">
+                    <ol class="langkah-pesanan font-18 list-unstyled d-flex flex-wrap align-items-center gap-2 border-top border-bottom mt-3 mb-3 py-3">
+                        <?php foreach ($langkahStatus as $i => $langkah) : ?>
+                            <li class="d-flex align-items-center gap-2<?= $i < count($langkahStatus) - 1 ? ' flex-fill' : '' ?><?= $i === $posisi ? ' fw-bold' : '' ?>"<?= $i === $posisi ? ' aria-current="step"' : '' ?>><?= pbE($langkah) ?></li>
+                        <?php endforeach; ?>
+                    </ol>
+
+                    <h6 class="font-18 fw-bold mb-2">Rincian Belanja</h6>
+                    <div class="font-18">
+                        <?php foreach ($pesanan['items'] as $item) : ?>
+                            <div class="d-flex align-items-baseline gap-2 mb-1">
+                                <span class="text-break fw-light"><?= pbE($item['nama_menu']) ?></span>
+                                <span class="text-nowrap">x<?= (int) $item['jumlah'] ?></span>
+                                <span class="ms-auto text-end text-nowrap fw-light"><?= pbRupiah($item['subtotal']) ?></span>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php if ($ongkir > 0) : ?>
+                            <div class="d-flex justify-content-between gap-2 mb-1">
+                                <span>Ongkir</span><span><?= pbRupiah($ongkir) ?></span>
+                            </div>
+                        <?php endif; ?>
+                        <div class="d-flex justify-content-between gap-2 fw-bold border-top pt-2 mt-3">
+                            <span>Total</span><span><?= pbRupiah($total) ?></span>
+                        </div>
+                    </div>
+
+                    <div class="font-18 text-muted text-break mt-3">
+                        <p class="mb-1"><strong>Atas nama:</strong> <?= pbE($pesanan['nama_pembeli']) ?></p>
+                        <p class="mb-1"><strong>Alamat:</strong> <?= pbE($pesanan['alamat_pengiriman']) ?></p>
+                        <p class="mb-1"><strong>Jam kirim:</strong> <?= pbE(substr((string) $pesanan['jam_pengiriman'], 0, 5)) ?> WIB</p>
+                        <?php if (trim((string) ($pesanan['catatan'] ?? '')) !== '') : ?>
+                            <p class="mb-1"><strong>Catatan:</strong> <?= pbE($pesanan['catatan']) ?></p>
+                        <?php endif; ?>
+
+                        <?php if ($pesanan['status_pembayaran'] === 'DP') : ?>
+                            <div class="row">
+                                <div class="col-6 text-start">Pembayaran</div>
+                                <div class="col-6 text-end">
+                                    <?= pbE($pesanan['status_pembayaran']) ?><?= $pesanan['status_pembayaran'] === 'DP' ? ' (' . pbRupiah($dp) . ')' : '' ?>
                                 </div>
-                            <?php endforeach; ?>
-                        </div>
+                            </div>
+                        <?php endif; ?>
+
                     </div>
-
-                    <p class="mb-1 font-18"><strong>Atas nama:</strong> <?= pbE($pesanan['nama_pembeli']) ?></p>
-                    <p class="mb-1 font-18"><strong>Alamat:</strong> <?= pbE($pesanan['alamat_pengiriman']) ?></p>
-                    <p class="mb-3 font-18"><strong>Jam kirim:</strong> <?= pbE(substr((string) $pesanan['jam_pengiriman'], 0, 5)) ?> WIB</p>
-                    <?php if (trim((string) ($pesanan['catatan'] ?? '')) !== '') : ?>
-                        <p class="mb-3 font-18"><strong>Catatan:</strong> <?= pbE($pesanan['catatan']) ?></p>
-                    <?php endif; ?>
-
-                    <?php foreach ($pesanan['items'] as $item) : ?>
-                        <div class="row">
-                            <div class="col-8 text-start">
-                                <p class="fw-light font-18 mb-0"><?= pbE($item['nama_menu']) ?> x<?= (int) $item['jumlah'] ?></p>
-                            </div>
-                            <div class="col-4 text-end">
-                                <p class="fw-light font-18"><?= pbRupiah($item['subtotal']) ?></p>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-
-                    <?php if ($ongkir > 0) : ?>
-                        <div class="row">
-                            <div class="col-8 text-start"><p class="fw-light font-18 mb-0">Ongkir</p></div>
-                            <div class="col-4 text-end"><p class="fw-light font-18"><?= pbRupiah($ongkir) ?></p></div>
-                        </div>
-                    <?php endif; ?>
-
-                    <div class="row">
-                        <div class="col-6 text-start fw-bold font-18">TOTAL</div>
-                        <div class="col-6 text-end fw-bold font-18"><?= pbRupiah($total) ?></div>
-                    </div>
-                    <?php if ($pesanan['status_pembayaran'] !== 'Belum Bayar') : ?>
-                        <div class="row">
-                            <div class="col-6 text-start font-18">Pembayaran</div>
-                            <div class="col-6 text-end font-18">
-                                <?= pbE($pesanan['status_pembayaran']) ?><?= $pesanan['status_pembayaran'] === 'DP' ? ' (' . pbRupiah($dp) . ')' : '' ?>
-                            </div>
-                        </div>
-                    <?php endif; ?>
-
-                    <div class="d-grid gap-2 mt-4 tidak-dicetak">
-                        <button class="btn bg-red text-white font-18 fw-bold btn-cetak-nota" type="button">Cetak Nota</button>
+                    <div class="d-grid gap-2 mt-3 tidak-dicetak">
+                        <button class="btn bg-red text-white font-18 btn-cetak-nota" type="button">Cetak Nota</button>
                         <small class="text-muted text-center">Pesanan yang sudah dikonfirmasi tidak bisa diubah atau dibatalkan dari sini. Hubungi admin bila perlu perubahan.</small>
                     </div>
                 </div>
