@@ -214,21 +214,12 @@ a.dash-page:hover { background: #eef3f7; }
 .order-info span, .order-info small { overflow-wrap: anywhere; font-size: 11px; }
 .order-info small { color: var(--muted); }
 .status-pill { padding: 6px; border: 1px solid transparent; border-radius: 7px; text-align: center; }
-<<<<<<< Updated upstream
-.status-pill--paid { border-color: #7da284; background: #a4f079; }
-.status-pill--dp { border-color: #b9b22a; background: #fffc68; }
-.status-pill--confirm{border-color: #6ca0e4; background: #DBEAFE;}
-.status-pill--process{border-color: #d8c269; background: #FEF3C7;}
-.status-pill--send{border-color: #9d8ceb; background: #e0d8ff;}
-.status-pill--done{border-color: #65dd9f; background: #D1FAE5;}
-=======
 .status-pill--paid { border-color: #7da284; background: #a6c4a9; }
 .status-pill--dp { border-color: #f0e65c; background: #fff98e; }
 .status-pill--confirm {border-color: #5b4bd1; background-color: #9e94ea;}
 .status-pill--process {border-color: #ffd000; background-color: #fff872;}
 .status-pill--send {border-color: #ed5700; background-color: #fcbf5d;}
 .status-pill--done {border-color: #039a67; background-color: #84f6a8;}
->>>>>>> Stashed changes
 .order-buttons { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }
 .process-status { font-size: 12px; color: var(--muted); }
 .prototype-note { margin: 10px 0 0; color: #526b81; font-size: 12px; }
@@ -557,3 +548,182 @@ a.dash-page:hover { background: #eef3f7; }
 .keranjang-item__aksi .dash-btn { min-width: 38px; justify-content: center; font-size: 15px; }
 .dash-btn--ok { border-color: #a8d7a3; background: #dcf8d5; color: #315b34; }
 .dash-btn--ok:hover { background: #c9efc0; }
+/* Grid kartu keranjang */
+#panel-keranjang .keranjang-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+    align-items: stretch;
+}
+
+/* Kartu */
+#panel-keranjang .kc {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: none;
+    color: #263544;
+}
+
+/* Identitas pembeli dan pesanan */
+#panel-keranjang .kc__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+#panel-keranjang .kc__who {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+#panel-keranjang .kc__who > div,
+#panel-keranjang .kc__right {
+    min-width: 0;
+}
+
+#panel-keranjang .kc__right {
+    flex: 1 1 0;
+    text-align: right;
+}
+
+#panel-keranjang .kc__who strong,
+#panel-keranjang .kc__right strong {
+    display: block;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+#panel-keranjang .kc__who strong {
+    color: #1e293b;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+#panel-keranjang .kc__right strong {
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Nomor HP dan tanggal kirim: tanpa background */
+#panel-keranjang .kc__who small,
+#panel-keranjang .kc__right small {
+    display: block;
+    margin-top: 4px;
+    padding: 0;
+    background: none;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+/* Ringkasan menu dan total */
+#panel-keranjang .kc__sec {
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+}
+
+#panel-keranjang .kc__label {
+    display: block;
+    margin-bottom: 4px;
+    color: #52606d;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+#panel-keranjang .kc__menu {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: #334155;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+#panel-keranjang .kc__menu li {
+    overflow-wrap: anywhere;
+}
+
+#panel-keranjang .kc__sisa {
+    color: #667582;
+}
+
+#panel-keranjang .kc__total {
+    border-bottom: 0;
+}
+
+#panel-keranjang .kc__total strong {
+    display: block;
+    font-size: 13px;
+}
+
+/* Tombol */
+#panel-keranjang .kc__aksi {
+    display: flex;
+    gap: 8px;
+}
+
+#panel-keranjang .kc__aksi form {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+#panel-keranjang .kc__proses,
+#panel-keranjang .kc__tolak {
+    box-sizing: border-box;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 0;
+    min-height: 34px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+#panel-keranjang .kc__proses {
+    flex: 1;
+    border: 1px solid #a8c9ac;
+    background: #e3f1e4;
+    color: #315c39;
+}
+
+#panel-keranjang .kc__tolak {
+    width: 100%;
+    border: 1px solid #dfb0b0;
+    background: #f8e4e4;
+    color: #8b3535;
+}
+
+#panel-keranjang .kc__proses:hover {
+    background: #d2e8d4;
+}
+
+#panel-keranjang .kc__tolak:hover {
+    background: #f1d2d2;
+}
+
+/* Satu kolom di layar kecil */
+@media (max-width: 480px) {
+    #panel-keranjang .keranjang-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

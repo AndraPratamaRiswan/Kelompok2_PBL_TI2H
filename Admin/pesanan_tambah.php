@@ -150,37 +150,72 @@ require __DIR__ . '/includes/header.php';
 <?php endif; ?>
 
 <section class="dash-card" id="panel-keranjang" <?= $bukaPanel ? '' : 'hidden' ?> style="margin-bottom: 8px;">
-    <h2>Pesanan dari Keranjang</h2>
-    <p class="dash-sub">Pesanan pembeli yang menunggu konfirmasi. ✓ memakainya sebagai template, ✕ menghapusnya.</p>
+    <h2>Pesanan Menunggu Konfirmasi</h2>
+    <p class="dash-sub">Pesanan dari pembeli yang belum dikonfirmasi. <strong>Proses</strong> untuk memeriksa dan mengonfirmasi, <strong>Tolak</strong> untuk menghapusnya secara permanen. Cocokkan dengan chat WhatsApp sebelum memproses.</p>
 
     <?php if (empty($daftarKeranjang)): ?>
         <p class="empty-state">Tidak ada pesanan yang menunggu konfirmasi.</p>
     <?php endif; ?>
 
+    <div class="keranjang-grid">
     <?php foreach ($daftarKeranjang as $baris): ?>
-        <?php $kodeK = psnKode((int) $baris['id_pesanan']); ?>
-        <article class="keranjang-item<?= $dari && (int) $dari['id_pesanan'] === (int) $baris['id_pesanan'] ? ' is-aktif' : '' ?>">
-            <div class="keranjang-item__info">
-                <strong><?= psnE($kodeK) ?> · <?= psnE($baris['nama_pembeli']) ?> · <?= psnE($baris['no_hp']) ?></strong>
-                <span><?= psnE($baris['ringkasan_menu']) ?></span>
-                <small>Kirim <?= psnE(psnTanggalHari($baris['tanggal_pengiriman'], 'panjang')) ?> · Total <?= psnRupiah($baris['total_harga']) ?></small>
+        <?php
+        $kodeK   = psnKode((int) $baris['id_pesanan']);
+        $aktif   = $dari && (int) $dari['id_pesanan'] === (int) $baris['id_pesanan'];
+        $menuK   = array_values(array_filter(array_map('trim', explode(', ', (string) $baris['ringkasan_menu']))));
+        $sisaK   = max(0, count($menuK) - 3);
+        $pesanTolak = 'Hapus pesanan ' . $kodeK . ' atas nama ' . $baris['nama_pembeli']
+                    . '? Tidak bisa dikembalikan. Pastikan pembeli sudah dikabari lewat WhatsApp.';
+        ?>
+        <article class="kc<?= $aktif ? ' is-aktif' : '' ?>">
+            <div class="kc__head">
+                <div class="kc__who">
+                  
+                    <div>
+                        <strong><?= psnE($baris['nama_pembeli']) ?></strong>
+                        <small><?= psnE($baris['no_hp']) ?></small>
+                    </div>
+                </div>
+                <div class="kc__right">
+                    <strong><?= psnE($kodeK) ?></strong>
+                    <small>Kirim: <?= psnE(psnTanggalHari($baris['tanggal_pengiriman'], 'pendek')) ?></small>
+                </div>
             </div>
-            <div class="keranjang-item__aksi">
-                <a class="dash-btn dash-btn--ok" href="pesanan_tambah.php?dari=<?= (int) $baris['id_pesanan'] ?>"
-                   title="Pakai sebagai template" aria-label="Pakai <?= psnE($kodeK) ?> sebagai template">✓</a>
+
+            <div class="kc__sec">
+                <small class="kc__label">Ringkasan Menu</small>
+                <ul class="kc__menu">
+                    <?php foreach (array_slice($menuK, 0, 3) as $itemMenu): ?>
+                        <li><?= psnE($itemMenu) ?></li>
+                    <?php endforeach; ?>
+                    <?php if ($sisaK > 0): ?>
+                        <li class="kc__sisa">+<?= (int) $sisaK ?> menu lainnya</li>
+                    <?php endif; ?>
+                </ul>
+            </div>
+
+            <div class="kc__sec kc__total">
+                <small class="kc__label">Total Harga</small>
+                <strong><?= psnRupiah($baris['total_harga']) ?></strong>
+            </div>
+
+            <div class="kc__aksi">
+                <a class="dash-btn dash-btn--ok kc__proses" href="pesanan_tambah.php?dari=<?= (int) $baris['id_pesanan'] ?>">Proses</a>
                 <form method="post" action="pesanan_keranjang_tolak.php"
-                      onsubmit="return confirm('Hapus pesanan <?= psnE($kodeK) ?> dari keranjang? Data yang dihapus tidak bisa dikembalikan.');">
+                      onsubmit="return confirm(<?= psnE(json_encode($pesanTolak, JSON_UNESCAPED_UNICODE)) ?>);">
                     <input type="hidden" name="id_pesanan" value="<?= (int) $baris['id_pesanan'] ?>">
-                    <button class="dash-btn dash-btn--hapus" type="submit" title="Hapus pesanan ini" aria-label="Hapus <?= psnE($kodeK) ?>">✕</button>
+                    <button class="kc__tolak" type="submit">Tolak</button>
                 </form>
             </div>
         </article>
     <?php endforeach; ?>
+    </div>
 </section>
 
 <?php if ($dari): ?>
     <div class="form-message form-message--success">
         Mengisi dari pesanan <strong><?= psnE(psnKode((int) $idDari)) ?></strong>. Isi bisa diubah bebas. Lengkapi status pesanan, pembayaran, dan ongkir, lalu simpan.
+        <strong>Cocokkan dulu dengan chat WhatsApp pembeli (tanggal, jumlah, alamat) sebelum menyimpan.</strong>
         <a href="pesanan_tambah.php">Batalkan template</a>
     </div>
 <?php endif; ?>
