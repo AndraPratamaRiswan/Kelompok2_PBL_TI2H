@@ -6,7 +6,7 @@ require_once __DIR__ . '/includes/koneksi.php';
 require_once __DIR__ . '/includes/pesanan_helper.php';
 require_once __DIR__ . '/includes/queries/pesanan_tambah.php'; // tambahPesanan() yang sudah ada
 require_once __DIR__ . '/includes/queries/pesanan_daftar.php'; // psnDaftar()
-require_once __DIR__ . '/includes/queries/edit_pesanan.php';   // editPesanan()
+require_once __DIR__ . '/includes/queries/pesanan_ubah.php';  // editPesanan()
 
 date_default_timezone_set('Asia/Jakarta');
 $hariIni = date('Y-m-d');
