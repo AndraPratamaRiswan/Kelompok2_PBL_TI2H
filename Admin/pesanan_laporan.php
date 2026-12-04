@@ -246,6 +246,188 @@ if (($_GET['unduh'] ?? '') === 'pdf' && $error === '' && !empty($transaksi)) {
     exit;
 }
 
+// ---- Excel (.xlsx) tanpa library: file dirakit sendiri dengan ZipArchive (ekstensi bawaan PHP) ----
+function laporanXml($teks): string
+{
+    // buang karakter yang dilarang XML, lalu amankan simbol < > & " '
+    $bersih = preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}]/u', '', (string) $teks);
+    return htmlspecialchars($bersih ?? '', ENT_QUOTES | ENT_XML1, 'UTF-8');
+}
+
+// satu sel: angka ditulis sebagai angka, selain itu sebagai teks (tidak pernah dibaca Excel sebagai rumus)
+function laporanSel(string $ref, $nilai, int $gaya = 0): string
+{
+    if (is_int($nilai) || is_float($nilai)) {
+        return '<c r="' . $ref . '" s="' . $gaya . '"><v>' . rtrim(rtrim(sprintf('%.2F', $nilai), '0'), '.') . '</v></c>';
+    }
+    return '<c r="' . $ref . '" s="' . $gaya . '" t="inlineStr"><is><t xml:space="preserve">' . laporanXml($nilai) . '</t></is></c>';
+}
+
+function laporanBuatXlsx(string $periodeLabel, array $kelompok, int $jumlahPesanan, int $totalQty, int $jumlahJenisMenu, float $totalPendapatan): string
+{
+    $baris  = [];
+    $gabung = [];
+    $r      = 0;
+    $tambah = function (string ...$sel) use (&$baris, &$r): void {
+        $r++;
+        $baris[] = '<row r="' . $r . '">' . implode('', $sel) . '</row>';
+    };
+
+    $tambah(laporanSel('A1', 'Laporan Transaksi Penjualan', 1));
+    $gabung[] = 'A1:E1';
+    $tambah(laporanSel('A2', 'Catering Nasi Kotak Malang by Tya', 2));
+    $gabung[] = 'A2:E2';
+    $tambah(laporanSel('A3', 'Periode: ' . $periodeLabel));
+    $gabung[] = 'A3:E3';
+    $r++;   // baris kosong
+    $tambah(laporanSel('B5', 'Jumlah Pesanan :', 12), laporanSel('C5', $jumlahPesanan . ' pesanan'));
+    $tambah(laporanSel('B6', 'Total Box :', 12), laporanSel('C6', number_format($totalQty, 0, ',', '.') . ' Box'));
+    $tambah(laporanSel('B7', 'Jumlah Jenis Menu :', 12), laporanSel('C7', $jumlahJenisMenu . ' jenis'));
+    $tambah(laporanSel('B8', 'Total Pendapatan :', 12), laporanSel('C8', laporanRupiah($totalPendapatan)));
+    $r++;   // baris kosong
+    $tambah(
+        laporanSel('A10', 'No.', 3), laporanSel('B10', 'Menu', 3), laporanSel('C10', 'Jumlah', 3),
+        laporanSel('D10', 'Harga Satuan', 3), laporanSel('E10', 'Total', 3)
+    );
+
+    $no = 0;
+    foreach ($kelompok as $k) {
+        $no++;
+        $n = $r + 1;
+        $tambah(
+            laporanSel("A$n", $no . '. ' . $k['kode'] . '  |  Atas nama: ' . $k['nama'] . '  |  Tanggal: ' . laporanTanggal($k['tanggal']), 8),
+            laporanSel("B$n", '', 8), laporanSel("C$n", '', 8), laporanSel("D$n", '', 8), laporanSel("E$n", '', 8)
+        );
+        $gabung[] = "A$n:E$n";
+
+        foreach ($k['item'] as $i => $it) {
+            $n = $r + 1;
+            $tambah(
+                laporanSel("A$n", $i + 1, 5),
+                laporanSel("B$n", $it['menu'], 4),
+                laporanSel("C$n", $it['qty'], 6),
+                laporanSel("D$n", $it['harga'], 7),
+                laporanSel("E$n", $it['total'], 7)
+            );
+        }
+
+        $n = $r + 1;
+        $tambah(
+            laporanSel("A$n", 'Subtotal ' . $k['kode'], 9), laporanSel("B$n", '', 9),
+            laporanSel("C$n", $k['qty'], 10), laporanSel("D$n", '', 11), laporanSel("E$n", $k['total'], 11)
+        );
+        $gabung[] = "A$n:B$n";
+    }
+
+    $n = $r + 1;
+    $tambah(
+        laporanSel("A$n", 'TOTAL KESELURUHAN', 9), laporanSel("B$n", '', 9),
+        laporanSel("C$n", $totalQty, 10), laporanSel("D$n", '', 11), laporanSel("E$n", $totalPendapatan, 11)
+    );
+    $gabung[] = "A$n:B$n";
+
+    $r++;   // baris kosong
+    $n = $r + 1;
+    $tambah(laporanSel("A$n", 'Dicetak pada ' . date('d/m/Y H:i') . ' WIB melalui sistem SIKAT.'));
+    $gabung[] = "A$n:E$n";
+
+    $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+        . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        . '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+        . '<sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews>'
+        . '<sheetFormatPr defaultRowHeight="15"/>'
+        . '<cols><col min="1" max="1" width="7" customWidth="1"/><col min="2" max="2" width="46" customWidth="1"/>'
+        . '<col min="3" max="3" width="14" customWidth="1"/><col min="4" max="5" width="18" customWidth="1"/></cols>'
+        . '<sheetData>' . implode('', $baris) . '</sheetData>'
+        . '<mergeCells count="' . count($gabung) . '">'
+        . implode('', array_map(fn($m) => '<mergeCell ref="' . $m . '"/>', $gabung))
+        . '</mergeCells>'
+        . '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>'
+        . '<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>'
+        . '</worksheet>';
+
+    $styles = <<<'XML'
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;Rp&quot;\ #,##0"/><numFmt numFmtId="165" formatCode="#,##0&quot; Box&quot;"/></numFmts>
+<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE9E9E9"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F3F3"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="13">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>
+<xf numFmtId="165" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="164" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>
+XML;
+
+    $tmp = tempnam(sys_get_temp_dir(), 'lap');
+    $zip = new ZipArchive();
+    if ($zip->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+        throw new RuntimeException('File sementara untuk Excel tidak bisa dibuat.');
+    }
+    $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+        . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        . '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        . '<Default Extension="xml" ContentType="application/xml"/>'
+        . '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        . '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        . '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+        . '</Types>');
+    $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+        . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+        . '</Relationships>');
+    $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+        . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        . '<sheets><sheet name="Laporan" sheetId="1" r:id="rId1"/></sheets></workbook>');
+    $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+        . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+        . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+        . '</Relationships>');
+    $zip->addFromString('xl/styles.xml', $styles);
+    $zip->addFromString('xl/worksheets/sheet1.xml', $sheet);
+    $zip->close();
+
+    $isi = file_get_contents($tmp);
+    unlink($tmp);
+    return $isi === false ? '' : $isi;
+}
+
+// unduh Excel: file .xlsx dibuat saat tombol ditekan lalu dikirim ke browser
+if (($_GET['unduh'] ?? '') === 'xlsx' && $error === '' && !empty($kelompok)) {
+    if (!class_exists('ZipArchive')) {
+        $error = 'Ekstensi PHP "zip" belum aktif. Aktifkan baris extension=zip di php.ini, lalu restart Apache.';
+    } else {
+        try {
+            $berkas = laporanBuatXlsx($periodeLabel, $kelompok, $jumlahPesanan, $totalQty, $jumlahJenisMenu, $totalPendapatan);
+            while (ob_get_level() > 0) {   // buang output lain, sebab satu karakter nyasar pun merusak file zip
+                ob_end_clean();
+            }
+            header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            header('Content-Disposition: attachment; filename="laporan-transaksi-' . $awal->format('Ymd') . '-' . $akhir->format('Ymd') . '.xlsx"');
+            header('Content-Length: ' . strlen($berkas));
+            echo $berkas;
+            exit;
+        } catch (Throwable $e) {
+            $error = 'File Excel gagal dibuat. Detail: ' . $e->getMessage();
+        }
+    }
+}
+
 $pageTitle = 'Cetak Laporan';
 $activeNav = 'dashboard';
 require __DIR__ . '/includes/header.php';
@@ -285,7 +467,7 @@ require __DIR__ . '/includes/header.php';
     <div class="lap-kontrol__aksi">
         <?php if (!empty($transaksi)): ?>
             <button class="button button-primary" type="button" onclick="window.print()">Cetak</button>
-            <a class="button button-neutral" href="pesanan_laporan.php?unduh=pdf&amp;awal=<?= psnE($awal->format('Y-m-d')) ?>&amp;akhir=<?= psnE($akhir->format('Y-m-d')) ?>">Unduh PDF</a>
+            <a class="button button-neutral" href="pesanan_laporan.php?unduh=xlsx&amp;awal=<?= psnE($awal->format('Y-m-d')) ?>&amp;akhir=<?= psnE($akhir->format('Y-m-d')) ?>">Unduh Excel</a>
         <?php else: ?>
             <button class="button button-primary" type="button" disabled title="Tidak ada data untuk dicetak">Cetak</button>
         <?php endif; ?>
