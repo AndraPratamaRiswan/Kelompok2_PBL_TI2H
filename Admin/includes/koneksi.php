@@ -1,14 +1,16 @@
 <?php
 require_once __DIR__ . '/auth.php';
-$host = 'localhost';
-$port = '5433';
-$db   = 'sikat_db';
-$user = 'postgres';
-$pass = 'postgres';
+
+$host = getenv('PGHOST')     ?: 'localhost';
+$port = getenv('PGPORT')     ?: '5433';
+$db   = getenv('PGDATABASE') ?: 'sikat_db';
+$user = getenv('PGUSER')     ?: 'postgres';
+$pass = getenv('PGPASSWORD') ?: 'postgres';
+$ssl  = getenv('PGSSLMODE')  ?: 'prefer';
 
 try {
     $pdo = new PDO(
-        "pgsql:host=$host;port=$port;dbname=$db",
+        "pgsql:host=$host;port=$port;dbname=$db;sslmode=$ssl",
         $user,
         $pass,
         [
@@ -18,8 +20,9 @@ try {
         ]
     );
 } catch (PDOException $e) {
+    error_log('Koneksi PostgreSQL Admin gagal: ' . $e->getMessage());
     http_response_code(500);
-    exit('Koneksi PostgreSQL Admin gagal. Periksa pengaturan di Admin/includes/koneksi.php. Detail: ' . htmlspecialchars($e->getMessage()));
+    exit('Koneksi database gagal. Periksa pengaturan koneksi.');
 }
 
 $pdo->prepare("SELECT set_config('app.id_admin', :id, false)")

@@ -1,15 +1,15 @@
-<!-- CATATAN, PER ANAK DATABASENYA BEDA, ISI SENDIRI YAH <3 -->
 <?php
-
-$host = "localhost";
-$port = "5433";
-$db   = "sikat_db";
-$user = "postgres";
-$pass = "postgres";
+$host = getenv('PGHOST')     ?: 'localhost';
+$port = getenv('PGPORT')     ?: '5433';
+$db   = getenv('PGDATABASE') ?: 'sikat_db';
+$user = getenv('PGUSER')     ?: 'postgres';
+$pass = getenv('PGPASSWORD') ?: 'postgres';
+$ssl  = getenv('PGSSLMODE')  ?: 'prefer';
 
 try {
-    $pdo = new PDO("pgsql:host=$host;port=$port;dbname=$db", $user, $pass);
+    $pdo = new PDO("pgsql:host=$host;port=$port;dbname=$db;sslmode=$ssl", $user, $pass);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 } catch (PDOException $e) {
-    die("Koneksi database gagal: " . $e->getMessage());
+    error_log('Koneksi database gagal: ' . $e->getMessage());
+    die('Koneksi database gagal. Coba lagi nanti.');
 }
