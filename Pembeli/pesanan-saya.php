@@ -153,6 +153,61 @@ include 'includes/header.php';
                         <small class="text-muted text-center">Pesanan yang sudah dikonfirmasi tidak bisa diubah atau dibatalkan dari sini. Hubungi admin bila perlu perubahan.</small>
                     </div>
                 </div>
+
+                <div class="nota-cetak">
+                    <div class="nota-kop">
+                        <h2>CATERING NASI KOTAK MALANG BY TYA</h2>
+                        <p>Jalan Bandara Juanda III cc 23, Malang 65139 | WA: 0896-3917-8884</p>
+                    </div>
+                    <h3 class="nota-judul">NOTA PESANAN</h3>
+
+                    <table class="nota-info">
+                        <tr><th scope="row">Kode Pesanan</th><td>:</td><td><?= pbE(pbKode($id)) ?></td></tr>
+                        <tr><th scope="row">Atas Nama</th><td>:</td><td><?= pbE($pesanan['nama_pembeli']) ?></td></tr>
+                        <tr><th scope="row">Tanggal Pengiriman</th><td>:</td><td><?= pbE(pbTanggalIndo($pesanan['tanggal_pengiriman'])) ?></td></tr>
+                        <tr><th scope="row">Jam Pengiriman</th><td>:</td><td><?= pbE(substr((string) $pesanan['jam_pengiriman'], 0, 5)) ?> WIB</td></tr>
+                        <tr><th scope="row">Alamat</th><td>:</td><td><?= pbE($pesanan['alamat_pengiriman']) ?></td></tr>
+                        <?php if (trim((string) ($pesanan['catatan'] ?? '')) !== '') : ?>
+                            <tr><th scope="row">Catatan</th><td>:</td><td><?= pbE($pesanan['catatan']) ?></td></tr>
+                        <?php endif; ?>
+                        <tr><th scope="row">Status Pesanan</th><td>:</td><td><?= pbE($statusNow) ?></td></tr>
+                        <?php if (in_array($pesanan['status_pembayaran'], ['DP', 'Lunas'], true)) : ?>
+                            <tr><th scope="row">Pembayaran</th><td>:</td><td><?= pbE($pesanan['status_pembayaran']) ?><?= $pesanan['status_pembayaran'] === 'DP' ? ' (' . pbRupiah($dp) . ')' : '' ?></td></tr>
+                        <?php endif; ?>
+                    </table>
+
+                    <table class="nota-tabel">
+                        <thead>
+                            <tr>
+                                <th scope="col">No</th>
+                                <th scope="col">Menu</th>
+                                <th scope="col">Jumlah</th>
+                                <th scope="col">Harga Satuan</th>
+                                <th scope="col">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php $nomorNota = 0; ?>
+                            <?php foreach ($pesanan['items'] as $item) : ?>
+                                <?php $jumlahNota = (int) $item['jumlah']; ?>
+                                <tr>
+                                    <td><?= ++$nomorNota ?></td>
+                                    <td><?= pbE($item['nama_menu']) ?></td>
+                                    <td><?= $jumlahNota ?></td>
+                                    <td><?= $jumlahNota !== 0 ? pbRupiah($item['subtotal'] / $jumlahNota) : '—' ?></td>
+                                    <td><?= pbRupiah($item['subtotal']) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                        <tfoot>
+                            <?php if ($ongkir > 0) : ?>
+                                <tr><th scope="row" colspan="4">Ongkir</th><td><?= pbRupiah($ongkir) ?></td></tr>
+                            <?php endif; ?>
+                            <tr class="nota-total"><th scope="row" colspan="4">TOTAL KESELURUHAN</th><td><?= pbRupiah($total) ?></td></tr>
+                        </tfoot>
+                    </table>
+                    <p class="nota-waktu">Dicetak pada <?= date('d/m/Y H:i') ?> WIB melalui sistem SIKAT.</p>
+                </div>
             </div>
         <?php endforeach; ?>
     </div>

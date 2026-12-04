@@ -29,14 +29,79 @@
     color: #4a7c3a;
 }
 
+.nota-cetak {
+    display: none;
+}
+
 @media print {
     body:has(.halaman-pesanan) :is(.navbar, footer),
-    .halaman-pesanan :is(.tidak-dicetak, .kartu-pesanan:not(.sedang-dicetak)) {
+    .halaman-pesanan :is(.tidak-dicetak, .kartu-pesanan:not(.sedang-dicetak)),
+    .halaman-pesanan .kartu-pesanan.sedang-dicetak > *:not(.nota-cetak) {
         display: none !important;
     }
-    .halaman-pesanan .kartu-pesanan .collapse {
-        display: block !important;
+
+    .halaman-pesanan,
+    .halaman-pesanan > .col-md-8,
+    .halaman-pesanan .kartu-pesanan.sedang-dicetak {
+        width: 100%;
+        max-width: none;
+        margin: 0 !important;
+        padding: 0 !important;
     }
+
+    .halaman-pesanan .kartu-pesanan.sedang-dicetak {
+        display: block;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+
+    .kartu-pesanan.sedang-dicetak > .nota-cetak {
+        display: block;
+        width: 100%;
+        background: #fff;
+        color: #000;
+        font: 13px/1.45 "Times New Roman", Times, serif;
+        overflow-wrap: anywhere;
+    }
+
+    .nota-kop {
+        padding-bottom: 10px;
+        border-bottom: 3px double #000;
+        text-align: center;
+    }
+
+    .nota-kop h2 { margin: 0; font-size: 20px; font-weight: 700; }
+    .nota-kop p { margin: 3px 0 0; font-size: 12px; }
+
+    .nota-judul {
+        margin: 18px 0 14px;
+        text-align: center;
+        font-size: 16px;
+        font-weight: 700;
+        text-decoration: underline;
+    }
+
+    .nota-info { margin-bottom: 14px; }
+    .nota-info th, .nota-info td { padding: 1px 8px 1px 0; vertical-align: top; }
+    .nota-info th { text-align: left; white-space: nowrap; }
+
+    .nota-tabel { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .nota-tabel th, .nota-tabel td { padding: 5px 7px; border: 1px solid #000; }
+    .nota-tabel thead th {
+        background: #e9e9e9;
+        text-align: center;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+    .nota-tabel thead { display: table-header-group; }
+    .nota-tabel tfoot { display: table-row-group; }
+    .nota-tabel tr { break-inside: avoid; }
+    .nota-tabel tbody td:is(:nth-child(1), :nth-child(3)) { text-align: center; }
+    .nota-tabel tbody td:nth-child(n+4), .nota-tabel tfoot td { text-align: right; white-space: nowrap; }
+    .nota-tabel tfoot th { text-align: right; font-weight: inherit; }
+    .nota-total { font-weight: 700; }
+    .nota-waktu { margin: 22px 0 0; font-size: 11px; }
 }
 
 .teks-jumbotron-judul {
