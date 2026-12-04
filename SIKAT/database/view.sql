@@ -87,3 +87,30 @@ CREATE OR REPLACE VIEW public.v_tampil_menu_catalog AS
   CREATE OR REPLACE VIEW public.v_pesanan_terkonfirmasi AS
  SELECT * FROM public.pesanan
  WHERE status_pesanan <> 'Belum Dikonfirmasi';
+
+ CREATE OR REPLACE VIEW public.v_log_perubahan AS
+ SELECT l.id_log,
+    l.waktu,
+    l.nama_tabel,
+    l.aksi,
+    l.id_data,
+    (SELECT string_agg(k.value, ', ') FROM jsonb_each_text(l.id_data) AS k) AS id_ref,
+    a.nama_lengkap AS nama_admin,
+    CASE l.aksi
+        WHEN 'UPDATE' THEN
+            (SELECT string_agg(p.key || ': ' || COALESCE(p.value->>'lama', '-') || ' → ' || COALESCE(p.value->>'baru', '-'), '; ' ORDER BY p.key)
+               FROM jsonb_each(l.perubahan) AS p)
+        WHEN 'INSERT' THEN 'Ditambahkan' || COALESCE(': ' || x.label, '')
+        ELSE 'Dihapus' || COALESCE(': ' || x.label, '')
+    END AS ringkasan
+   FROM public.log_perubahan l
+     LEFT JOIN public.admin a ON a.id_admin = l.id_admin
+     CROSS JOIN LATERAL (
+        SELECT CASE WHEN l.aksi = 'UPDATE' THEN NULL
+                    ELSE COALESCE(l.perubahan->>'nama_menu',
+                                  l.perubahan->>'nama_pembeli',
+                                  l.perubahan->'pesanan'->>'nama_pembeli',
+                                  l.perubahan->>'nama_kategori',
+                                  l.perubahan->>'username',
+                                  l.perubahan->>'no_hp') END AS label
+     ) x;

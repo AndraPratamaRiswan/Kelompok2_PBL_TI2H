@@ -4,54 +4,68 @@
 -- =====================================================================
 
 -- fn_audit_pesanan
-CREATE OR REPLACE FUNCTION public.fn_audit_pesanan() RETURNS trigger
+CREATE OR REPLACE FUNCTION public.fn_audit() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE
-    v_data  jsonb;
-    v_admin integer := NULLIF(current_setting('app.id_admin', true), '')::integer;
+    v_admin   integer := NULLIF(current_setting('app.id_admin', true), '')::integer;
+    v_rahasia CONSTANT text[] := ARRAY['password_hash'];
+    v_abaikan CONSTANT text[] := ARRAY['updated_at', 'dokumen_cari'];
+    v_lama    jsonb;
+    v_baru    jsonb;
+    v_data    jsonb;
+    v_kunci   jsonb;
 BEGIN
+    IF TG_OP <> 'INSERT' THEN v_lama := to_jsonb(OLD); END IF;
+    IF TG_OP <> 'DELETE' THEN v_baru := to_jsonb(NEW); END IF;
+
+    -- kolom kunci dikirim lewat argumen trigger, mis. fn_audit('id_menu')
+    SELECT COALESCE(jsonb_object_agg(k, COALESCE(v_baru, v_lama) -> k), '{}'::jsonb)
+    INTO v_kunci
+    FROM unnest(TG_ARGV) AS k;
+
     IF TG_OP = 'INSERT' THEN
-        INSERT INTO log_pesanan (id_pesanan, aksi, perubahan, id_admin)
-        VALUES (NEW.id_pesanan, 'INSERT', to_jsonb(NEW), v_admin);
-        RETURN NEW;
+        v_data := v_baru - v_rahasia - v_abaikan;
 
     ELSIF TG_OP = 'UPDATE' THEN
-        -- bandingkan baris lama dan baru kolom demi kolom, simpan yang beda saja
         SELECT jsonb_object_agg(
                    n.key,
-                   jsonb_build_object('lama', o.value, 'baru', n.value)
-               )
+                   jsonb_build_object(
+                       'lama', CASE WHEN n.key = ANY (v_rahasia) THEN to_jsonb('[disembunyikan]'::text) ELSE o.value END,
+                       'baru', CASE WHEN n.key = ANY (v_rahasia) THEN to_jsonb('[disembunyikan]'::text) ELSE n.value END))
         INTO v_data
-        FROM jsonb_each(to_jsonb(NEW)) AS n
-        JOIN jsonb_each(to_jsonb(OLD)) AS o ON o.key = n.key
+        FROM jsonb_each(v_baru) AS n
+        JOIN jsonb_each(v_lama) AS o ON o.key = n.key
         WHERE n.value IS DISTINCT FROM o.value
-          AND n.key <> 'updated_at';
+          AND n.key <> ALL (v_abaikan);
 
-        IF v_data IS NOT NULL THEN   -- NULL = tidak ada perubahan berarti
-            INSERT INTO log_pesanan (id_pesanan, aksi, perubahan, id_admin)
-            VALUES (NEW.id_pesanan, 'UPDATE', v_data, v_admin);
+        IF v_data IS NULL THEN       -- tidak ada perubahan berarti
+            RETURN NEW;
         END IF;
-        RETURN NEW;
 
     ELSE  -- DELETE
-        v_data := jsonb_build_object(
-            'pesanan', to_jsonb(OLD),
-            'items', COALESCE((
-                SELECT jsonb_agg(jsonb_build_object(
-                           'id_menu',      dp.id_menu,
-                           'nama_menu',    m.nama_menu,
-                           'jumlah',       dp.jumlah,
-                           'harga_satuan', dp.harga_satuan))
-                FROM detail_pesanan dp
-                JOIN menu m ON m.id_menu = dp.id_menu
-                WHERE dp.id_pesanan = OLD.id_pesanan
-            ), '[]'::jsonb)
-        );
-        INSERT INTO log_pesanan (id_pesanan, aksi, perubahan, id_admin)
-        VALUES (OLD.id_pesanan, 'DELETE', v_data, v_admin);
-        RETURN OLD;
+        IF TG_TABLE_NAME = 'pesanan' THEN
+            v_data := jsonb_build_object(
+                'pesanan', v_lama,
+                'items', COALESCE((
+                    SELECT jsonb_agg(jsonb_build_object(
+                               'id_menu',      dp.id_menu,
+                               'nama_menu',    m.nama_menu,
+                               'jumlah',       dp.jumlah,
+                               'harga_satuan', dp.harga_satuan))
+                    FROM detail_pesanan dp
+                    JOIN menu m ON m.id_menu = dp.id_menu
+                    WHERE dp.id_pesanan = OLD.id_pesanan
+                ), '[]'::jsonb));
+        ELSE
+            v_data := v_lama - v_rahasia - v_abaikan;
+        END IF;
     END IF;
+
+    INSERT INTO log_perubahan (nama_tabel, id_data, aksi, perubahan, id_admin)
+    VALUES (TG_TABLE_NAME, v_kunci, TG_OP, v_data, v_admin);
+
+    IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
 END;
 $$;
 

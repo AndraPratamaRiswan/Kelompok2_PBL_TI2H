@@ -727,3 +727,11 @@ a.dash-page:hover { background: #eef3f7; }
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* halaman riwayat perubahan */
+.dash-chip--tambah { background: #dcefe0; color: #285a35; }
+.dash-chip--ubah   { background: #fff3bd; color: #745c12; }
+.dash-chip--hapus  { background: #f8dddd; color: #842b2b; }
+.dash-table .kolom-ringkasan { max-width: 380px; font-size: 12px; text-align: left; overflow-wrap: anywhere; }
+.catalog-search input[name="id"] { width: 110px; flex: none; }
+.dash-footer-aksi { display: flex; justify-content: flex-end; margin-bottom: 8px; }

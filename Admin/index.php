@@ -157,6 +157,9 @@ require __DIR__ . '/includes/header.php';
         </div>
     <?php endif; ?>
 </section>
+<div class="dash-footer-aksi">
+    <a class="dash-action dash-action--semua" href="riwayat_perubahan.php">Riwayat Perubahan Data</a>
+</div>
 
 <?php require __DIR__ . '../includes/dashboard_chart.php'; ?>
 

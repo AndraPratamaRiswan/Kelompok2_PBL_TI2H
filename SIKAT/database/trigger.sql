@@ -14,3 +14,12 @@ CREATE TRIGGER trg_pesanan_audit_iu AFTER INSERT OR UPDATE ON public.pesanan FOR
 
 DROP TRIGGER IF EXISTS trg_pesanan_updated_at ON public.pesanan;
 CREATE TRIGGER trg_pesanan_updated_at BEFORE UPDATE ON public.pesanan FOR EACH ROW EXECUTE FUNCTION public.fn_set_updated_at();
+
+CREATE TRIGGER trg_menu_audit     AFTER INSERT OR UPDATE OR DELETE ON public.menu
+    FOR EACH ROW EXECUTE FUNCTION public.fn_audit('id_menu');
+CREATE TRIGGER trg_kategori_audit AFTER INSERT OR UPDATE OR DELETE ON public.kategori
+    FOR EACH ROW EXECUTE FUNCTION public.fn_audit('id_kategori');
+CREATE TRIGGER trg_pembeli_audit  AFTER INSERT OR UPDATE OR DELETE ON public.pembeli
+    FOR EACH ROW EXECUTE FUNCTION public.fn_audit('id_pembeli');
+CREATE TRIGGER trg_admin_audit    AFTER INSERT OR UPDATE OR DELETE ON public.admin
+    FOR EACH ROW EXECUTE FUNCTION public.fn_audit('id_admin');
